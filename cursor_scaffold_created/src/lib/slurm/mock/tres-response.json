@@ -1,0 +1,49 @@
+{
+	"tres": [
+		{
+			"id": 1,
+			"type": "cpu",
+			"name": ""
+		},
+		{
+			"id": 2,
+			"type": "mem",
+			"name": ""
+		},
+		{
+			"id": 3,
+			"type": "node",
+			"name": ""
+		},
+		{
+			"id": 4,
+			"type": "billing",
+			"name": ""
+		},
+		{
+			"id": 5,
+			"type": "gres",
+			"name": "gpu"
+		},
+		{
+			"id": 6,
+			"type": "gres",
+			"name": "gpu:a100"
+		},
+		{
+			"id": 7,
+			"type": "gres",
+			"name": "gpu:h100"
+		},
+		{
+			"id": 8,
+			"type": "license",
+			"name": "matlab"
+		},
+		{
+			"id": 9,
+			"type": "license",
+			"name": "gaussian"
+		}
+	]
+}

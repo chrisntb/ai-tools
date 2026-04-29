@@ -1,0 +1,189 @@
+{
+	"partitions": [
+		{
+			"name": "compute",
+			"cluster": "hpc01",
+			"nodes": {
+				"configured": "n[001-005]",
+				"total": 5
+			},
+			"cpus": {
+				"total": 160
+			},
+			"defaults": {
+				"time": {
+					"set": true,
+					"infinite": false,
+					"number": 240
+				},
+				"memory_per_cpu": 4096
+			},
+			"maximums": {
+				"time": {
+					"set": true,
+					"infinite": false,
+					"number": 10080
+				},
+				"nodes": {
+					"set": true,
+					"infinite": false,
+					"number": 5
+				}
+			},
+			"minimums": {
+				"nodes": 1
+			},
+			"qos": {
+				"assigned": "normal",
+				"allowed": "normal,high"
+			},
+			"priority": {
+				"job_factor": 1,
+				"tier": 1
+			},
+			"partition": {
+				"state": ["UP"]
+			},
+			"tres": {
+				"configured": "cpu=160,mem=655360M,node=5"
+			}
+		},
+		{
+			"name": "gpu",
+			"cluster": "hpc01",
+			"nodes": {
+				"configured": "n006",
+				"total": 1
+			},
+			"cpus": {
+				"total": 64
+			},
+			"defaults": {
+				"time": {
+					"set": true,
+					"infinite": false,
+					"number": 120
+				},
+				"memory_per_cpu": 8192
+			},
+			"maximums": {
+				"time": {
+					"set": true,
+					"infinite": false,
+					"number": 2880
+				},
+				"nodes": {
+					"set": true,
+					"infinite": false,
+					"number": 1
+				}
+			},
+			"minimums": {
+				"nodes": 1
+			},
+			"qos": {
+				"assigned": "gpu"
+			},
+			"priority": {
+				"job_factor": 2,
+				"tier": 2
+			},
+			"partition": {
+				"state": ["UP"]
+			},
+			"tres": {
+				"configured": "cpu=64,mem=262144M,node=1,gres/gpu=8"
+			}
+		},
+		{
+			"name": "debug",
+			"cluster": "hpc01",
+			"nodes": {
+				"configured": "n[001-003]",
+				"total": 3
+			},
+			"cpus": {
+				"total": 96
+			},
+			"defaults": {
+				"time": {
+					"set": true,
+					"infinite": false,
+					"number": 30
+				},
+				"memory_per_cpu": 2048
+			},
+			"maximums": {
+				"time": {
+					"set": true,
+					"infinite": false,
+					"number": 60
+				},
+				"nodes": {
+					"set": true,
+					"infinite": false,
+					"number": 2
+				},
+				"cpus_per_node": {
+					"set": true,
+					"infinite": false,
+					"number": 16
+				}
+			},
+			"minimums": {
+				"nodes": 1
+			},
+			"qos": {
+				"assigned": "debug"
+			},
+			"priority": {
+				"job_factor": 1,
+				"tier": 0
+			},
+			"partition": {
+				"state": ["UP"]
+			},
+			"tres": {
+				"configured": "cpu=96,mem=393216M,node=3"
+			}
+		},
+		{
+			"name": "maintenance",
+			"cluster": "hpc01",
+			"nodes": {
+				"configured": "n007",
+				"total": 1
+			},
+			"cpus": {
+				"total": 32
+			},
+			"defaults": {
+				"time": {
+					"set": true,
+					"infinite": false,
+					"number": 60
+				}
+			},
+			"maximums": {
+				"time": {
+					"set": true,
+					"infinite": false,
+					"number": 1440
+				}
+			},
+			"minimums": {
+				"nodes": 1
+			},
+			"priority": {
+				"job_factor": 1,
+				"tier": 0
+			},
+			"partition": {
+				"state": ["DRAIN"]
+			},
+			"tres": {
+				"configured": "cpu=32,mem=131072M,node=1"
+			}
+		}
+	]
+}

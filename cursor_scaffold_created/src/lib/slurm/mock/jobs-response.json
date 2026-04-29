@@ -1,0 +1,348 @@
+{
+	"jobs": [
+		{
+			"job_id": 100421,
+			"name": "md-simulation",
+			"account": "physics",
+			"cluster": "hpc01",
+			"partition": "compute",
+			"qos": "normal",
+			"user_name": "alice",
+			"group_name": "physics",
+			"job_state": ["RUNNING"],
+			"submit_time": {
+				"set": true,
+				"infinite": false,
+				"number": 1742076000
+			},
+			"start_time": {
+				"set": true,
+				"infinite": false,
+				"number": 1742079600
+			},
+			"end_time": {
+				"set": false,
+				"infinite": false,
+				"number": 0
+			},
+			"time_limit": {
+				"set": true,
+				"infinite": false,
+				"number": 240
+			},
+			"cpus": {
+				"set": true,
+				"infinite": false,
+				"number": 32
+			},
+			"node_count": {
+				"set": true,
+				"infinite": false,
+				"number": 1
+			},
+			"nodes": "n001",
+			"batch_host": "n001",
+			"command": "/home/alice/jobs/md_run.sh",
+			"current_working_directory": "/scratch/alice/md-sim-001",
+			"standard_output": "/scratch/alice/md-sim-001/slurm-%j.out",
+			"standard_error": "/scratch/alice/md-sim-001/slurm-%j.err",
+			"priority": {
+				"set": true,
+				"infinite": false,
+				"number": 4872
+			},
+			"tres_req_str": "cpu=32,mem=128G,node=1",
+			"tres_alloc_str": "cpu=32,mem=128G,node=1",
+			"batch_flag": true,
+			"requeue": true,
+			"memory_per_node": {
+				"set": true,
+				"infinite": false,
+				"number": 131072
+			}
+		},
+		{
+			"job_id": 100422,
+			"name": "protein-fold",
+			"account": "biology",
+			"cluster": "hpc01",
+			"partition": "compute",
+			"qos": "high",
+			"user_name": "bob",
+			"group_name": "biology",
+			"job_state": ["PENDING"],
+			"state_reason": "Resources",
+			"submit_time": {
+				"set": true,
+				"infinite": false,
+				"number": 1742081400
+			},
+			"start_time": {
+				"set": false,
+				"infinite": false,
+				"number": 0
+			},
+			"end_time": {
+				"set": false,
+				"infinite": false,
+				"number": 0
+			},
+			"time_limit": {
+				"set": true,
+				"infinite": false,
+				"number": 480
+			},
+			"cpus": {
+				"set": true,
+				"infinite": false,
+				"number": 64
+			},
+			"node_count": {
+				"set": true,
+				"infinite": false,
+				"number": 2
+			},
+			"command": "/home/bob/protein/run.sh",
+			"current_working_directory": "/scratch/bob/protein-001",
+			"priority": {
+				"set": true,
+				"infinite": false,
+				"number": 3201
+			},
+			"tres_req_str": "cpu=64,mem=256G,node=2",
+			"batch_flag": true,
+			"requeue": false,
+			"dependency": "afterok:100421"
+		},
+		{
+			"job_id": 100425,
+			"name": "genome-seq",
+			"account": "biology",
+			"cluster": "hpc01",
+			"partition": "compute",
+			"qos": "normal",
+			"user_name": "dave",
+			"group_name": "biology",
+			"job_state": ["RUNNING"],
+			"submit_time": {
+				"set": true,
+				"infinite": false,
+				"number": 1742068800
+			},
+			"start_time": {
+				"set": true,
+				"infinite": false,
+				"number": 1742072400
+			},
+			"end_time": {
+				"set": false,
+				"infinite": false,
+				"number": 0
+			},
+			"time_limit": {
+				"set": true,
+				"infinite": false,
+				"number": 720
+			},
+			"cpus": {
+				"set": true,
+				"infinite": false,
+				"number": 128
+			},
+			"node_count": {
+				"set": true,
+				"infinite": false,
+				"number": 4
+			},
+			"nodes": "n002,n003,n006,n007",
+			"batch_host": "n002",
+			"command": "/home/dave/genome/pipeline.sh",
+			"current_working_directory": "/scratch/dave/genome-seq-042",
+			"priority": {
+				"set": true,
+				"infinite": false,
+				"number": 5100
+			},
+			"tres_req_str": "cpu=128,mem=512G,node=4",
+			"tres_alloc_str": "cpu=128,mem=512G,node=4",
+			"batch_flag": true,
+			"requeue": true,
+			"comment": "Whole genome sequencing — grant #2024-BIO-001"
+		},
+		{
+			"job_id": 100419,
+			"name": "data-analysis",
+			"account": "physics",
+			"cluster": "hpc01",
+			"partition": "compute",
+			"qos": "normal",
+			"user_name": "alice",
+			"group_name": "physics",
+			"job_state": ["COMPLETED"],
+			"submit_time": {
+				"set": true,
+				"infinite": false,
+				"number": 1741996800
+			},
+			"start_time": {
+				"set": true,
+				"infinite": false,
+				"number": 1742000400
+			},
+			"end_time": {
+				"set": true,
+				"infinite": false,
+				"number": 1742004000
+			},
+			"time_limit": {
+				"set": true,
+				"infinite": false,
+				"number": 120
+			},
+			"cpus": {
+				"set": true,
+				"infinite": false,
+				"number": 8
+			},
+			"node_count": {
+				"set": true,
+				"infinite": false,
+				"number": 1
+			},
+			"nodes": "n003",
+			"batch_host": "n003",
+			"command": "/home/alice/analysis/run_analysis.py",
+			"current_working_directory": "/scratch/alice/analysis-099",
+			"priority": {
+				"set": true,
+				"infinite": false,
+				"number": 2100
+			},
+			"tres_req_str": "cpu=8,mem=32G,node=1",
+			"tres_alloc_str": "cpu=8,mem=32G,node=1",
+			"batch_flag": true,
+			"requeue": true,
+			"exit_code": {
+				"status": ["SUCCESS"],
+				"return_code": {
+					"set": true,
+					"infinite": false,
+					"number": 0
+				}
+			}
+		},
+		{
+			"job_id": 100418,
+			"name": "test-run",
+			"account": "cs",
+			"cluster": "hpc01",
+			"partition": "debug",
+			"qos": "debug",
+			"user_name": "carol",
+			"group_name": "cs",
+			"job_state": ["FAILED"],
+			"submit_time": {
+				"set": true,
+				"infinite": false,
+				"number": 1741910400
+			},
+			"start_time": {
+				"set": true,
+				"infinite": false,
+				"number": 1741910700
+			},
+			"end_time": {
+				"set": true,
+				"infinite": false,
+				"number": 1741911000
+			},
+			"time_limit": {
+				"set": true,
+				"infinite": false,
+				"number": 30
+			},
+			"cpus": {
+				"set": true,
+				"infinite": false,
+				"number": 4
+			},
+			"node_count": {
+				"set": true,
+				"infinite": false,
+				"number": 1
+			},
+			"nodes": "n002",
+			"batch_host": "n002",
+			"command": "/home/carol/test.sh",
+			"current_working_directory": "/home/carol",
+			"priority": {
+				"set": true,
+				"infinite": false,
+				"number": 1500
+			},
+			"tres_req_str": "cpu=4,mem=8G,node=1",
+			"tres_alloc_str": "cpu=4,mem=8G,node=1",
+			"batch_flag": true,
+			"requeue": false,
+			"exit_code": {
+				"status": ["ERROR"],
+				"return_code": {
+					"set": true,
+					"infinite": false,
+					"number": 1
+				}
+			}
+		},
+		{
+			"job_id": 100416,
+			"name": "climate-model",
+			"account": "earth-sci",
+			"cluster": "hpc01",
+			"partition": "compute",
+			"qos": "normal",
+			"user_name": "eve",
+			"group_name": "earth-sci",
+			"job_state": ["CANCELLED"],
+			"submit_time": {
+				"set": true,
+				"infinite": false,
+				"number": 1741824000
+			},
+			"start_time": {
+				"set": true,
+				"infinite": false,
+				"number": 1741824600
+			},
+			"end_time": {
+				"set": true,
+				"infinite": false,
+				"number": 1741827600
+			},
+			"time_limit": {
+				"set": true,
+				"infinite": false,
+				"number": 1440
+			},
+			"cpus": {
+				"set": true,
+				"infinite": false,
+				"number": 256
+			},
+			"node_count": {
+				"set": true,
+				"infinite": false,
+				"number": 8
+			},
+			"command": "/home/eve/climate/run.sh",
+			"current_working_directory": "/scratch/eve/climate-2026",
+			"priority": {
+				"set": true,
+				"infinite": false,
+				"number": 3000
+			},
+			"tres_req_str": "cpu=256,mem=1T,node=8",
+			"batch_flag": true,
+			"requeue": false
+		}
+	]
+}

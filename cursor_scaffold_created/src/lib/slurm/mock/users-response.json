@@ -1,0 +1,444 @@
+{
+	"users": [
+		{
+			"name": "alice",
+			"default_account": "physics",
+			"default_wckey": "",
+			"admin_level": "none",
+			"flags": [],
+			"coordinators": [
+				{
+					"name": "alice",
+					"direct": true
+				}
+			],
+			"associations": [
+				{
+					"id": 3,
+					"cluster": "hpc01",
+					"account": "physics",
+					"user": "alice",
+					"partition": "",
+					"parent_account": "physics",
+					"default_qos": "normal",
+					"qos": ["normal", "high"],
+					"is_default": true,
+					"shares_raw": 100,
+					"priority": {
+						"set": false,
+						"infinite": false,
+						"number": 0
+					},
+					"comment": "",
+					"flags": [],
+					"max": {
+						"jobs": {
+							"running": {
+								"set": true,
+								"infinite": false,
+								"number": 50
+							},
+							"submitted": {
+								"set": true,
+								"infinite": false,
+								"number": 200
+							},
+							"per_wall_clock": {
+								"set": false,
+								"infinite": false,
+								"number": 0
+							}
+						},
+						"tres_per_job": [],
+						"tres_per_hour": [],
+						"tres_per_day": [],
+						"tres_per_week": [],
+						"tres_per_minute": [],
+						"wall_clock": {
+							"set": true,
+							"infinite": false,
+							"number": 10080
+						}
+					},
+					"min": {
+						"priority_threshold": {
+							"set": false,
+							"infinite": false,
+							"number": 0
+						}
+					},
+					"usage": {
+						"cpu": 921600,
+						"submitted_jobs": 620,
+						"elapsed_cpu_seconds": 921600
+					}
+				}
+			]
+		},
+		{
+			"name": "bob",
+			"default_account": "biology",
+			"default_wckey": "",
+			"admin_level": "none",
+			"flags": [],
+			"coordinators": [],
+			"associations": [
+				{
+					"id": 5,
+					"cluster": "hpc01",
+					"account": "biology",
+					"user": "bob",
+					"partition": "",
+					"parent_account": "biology",
+					"default_qos": "normal",
+					"qos": ["normal"],
+					"is_default": true,
+					"shares_raw": 50,
+					"priority": {
+						"set": false,
+						"infinite": false,
+						"number": 0
+					},
+					"comment": "",
+					"flags": [],
+					"max": {
+						"jobs": {
+							"running": {
+								"set": true,
+								"infinite": false,
+								"number": 20
+							},
+							"submitted": {
+								"set": true,
+								"infinite": false,
+								"number": 100
+							},
+							"per_wall_clock": {
+								"set": false,
+								"infinite": false,
+								"number": 0
+							}
+						},
+						"tres_per_job": [],
+						"tres_per_hour": [],
+						"tres_per_day": [],
+						"tres_per_week": [],
+						"tres_per_minute": [],
+						"wall_clock": {
+							"set": true,
+							"infinite": false,
+							"number": 2880
+						}
+					},
+					"min": {
+						"priority_threshold": {
+							"set": false,
+							"infinite": false,
+							"number": 0
+						}
+					},
+					"usage": {
+						"cpu": 460800,
+						"submitted_jobs": 310,
+						"elapsed_cpu_seconds": 460800
+					}
+				}
+			]
+		},
+		{
+			"name": "carol",
+			"default_account": "cs",
+			"default_wckey": "",
+			"admin_level": "operator",
+			"flags": ["operator"],
+			"coordinators": [
+				{
+					"name": "carol",
+					"direct": true
+				}
+			],
+			"associations": [
+				{
+					"id": 8,
+					"cluster": "hpc01",
+					"account": "cs",
+					"user": "carol",
+					"partition": "",
+					"parent_account": "cs",
+					"default_qos": "debug",
+					"qos": ["normal", "debug"],
+					"is_default": true,
+					"shares_raw": 100,
+					"priority": {
+						"set": false,
+						"infinite": false,
+						"number": 0
+					},
+					"comment": "",
+					"flags": [],
+					"max": {
+						"jobs": {
+							"running": {
+								"set": true,
+								"infinite": false,
+								"number": 10
+							},
+							"submitted": {
+								"set": true,
+								"infinite": false,
+								"number": 50
+							},
+							"per_wall_clock": {
+								"set": false,
+								"infinite": false,
+								"number": 0
+							}
+						},
+						"tres_per_job": [],
+						"tres_per_hour": [],
+						"tres_per_day": [],
+						"tres_per_week": [],
+						"tres_per_minute": [],
+						"wall_clock": {
+							"set": true,
+							"infinite": false,
+							"number": 60
+						}
+					},
+					"min": {
+						"priority_threshold": {
+							"set": false,
+							"infinite": false,
+							"number": 0
+						}
+					},
+					"usage": {
+						"cpu": 307200,
+						"submitted_jobs": 215,
+						"elapsed_cpu_seconds": 307200
+					}
+				}
+			]
+		},
+		{
+			"name": "dave",
+			"default_account": "biology",
+			"default_wckey": "",
+			"admin_level": "none",
+			"flags": [],
+			"coordinators": [
+				{
+					"name": "dave",
+					"direct": true
+				}
+			],
+			"associations": [
+				{
+					"id": 6,
+					"cluster": "hpc01",
+					"account": "biology",
+					"user": "dave",
+					"partition": "",
+					"parent_account": "biology",
+					"default_qos": "normal",
+					"qos": ["normal", "high"],
+					"is_default": true,
+					"shares_raw": 100,
+					"priority": {
+						"set": false,
+						"infinite": false,
+						"number": 0
+					},
+					"comment": "",
+					"flags": [],
+					"max": {
+						"jobs": {
+							"running": {
+								"set": false,
+								"infinite": false,
+								"number": 0
+							},
+							"submitted": {
+								"set": false,
+								"infinite": false,
+								"number": 0
+							},
+							"per_wall_clock": {
+								"set": false,
+								"infinite": false,
+								"number": 0
+							}
+						},
+						"tres_per_job": [],
+						"tres_per_hour": [],
+						"tres_per_day": [],
+						"tres_per_week": [],
+						"tres_per_minute": [],
+						"wall_clock": {
+							"set": false,
+							"infinite": false,
+							"number": 0
+						}
+					},
+					"min": {
+						"priority_threshold": {
+							"set": false,
+							"infinite": false,
+							"number": 0
+						}
+					},
+					"usage": {
+						"cpu": 2304000,
+						"submitted_jobs": 580,
+						"elapsed_cpu_seconds": 2304000
+					}
+				}
+			]
+		},
+		{
+			"name": "eve",
+			"default_account": "earth-sci",
+			"default_wckey": "",
+			"admin_level": "none",
+			"flags": [],
+			"coordinators": [],
+			"associations": [
+				{
+					"id": 10,
+					"cluster": "hpc01",
+					"account": "earth-sci",
+					"user": "eve",
+					"partition": "",
+					"parent_account": "earth-sci",
+					"default_qos": "normal",
+					"qos": ["normal"],
+					"is_default": true,
+					"shares_raw": 75,
+					"priority": {
+						"set": false,
+						"infinite": false,
+						"number": 0
+					},
+					"comment": "",
+					"flags": [],
+					"max": {
+						"jobs": {
+							"running": {
+								"set": false,
+								"infinite": false,
+								"number": 0
+							},
+							"submitted": {
+								"set": false,
+								"infinite": false,
+								"number": 0
+							},
+							"per_wall_clock": {
+								"set": false,
+								"infinite": false,
+								"number": 0
+							}
+						},
+						"tres_per_job": [],
+						"tres_per_hour": [],
+						"tres_per_day": [],
+						"tres_per_week": [],
+						"tres_per_minute": [],
+						"wall_clock": {
+							"set": false,
+							"infinite": false,
+							"number": 0
+						}
+					},
+					"min": {
+						"priority_threshold": {
+							"set": false,
+							"infinite": false,
+							"number": 0
+						}
+					},
+					"usage": {
+						"cpu": 614400,
+						"submitted_jobs": 88,
+						"elapsed_cpu_seconds": 614400
+					}
+				}
+			]
+		},
+		{
+			"name": "sysadmin",
+			"default_account": "root",
+			"default_wckey": "",
+			"admin_level": "administrator",
+			"flags": ["administrator"],
+			"coordinators": [
+				{
+					"name": "sysadmin",
+					"direct": true
+				}
+			],
+			"associations": [
+				{
+					"id": 11,
+					"cluster": "hpc01",
+					"account": "root",
+					"user": "sysadmin",
+					"partition": "",
+					"parent_account": "root",
+					"default_qos": "normal",
+					"qos": ["normal", "high", "debug", "gpu"],
+					"is_default": true,
+					"shares_raw": 1,
+					"priority": {
+						"set": false,
+						"infinite": false,
+						"number": 0
+					},
+					"comment": "System administrator",
+					"flags": [],
+					"max": {
+						"jobs": {
+							"running": {
+								"set": false,
+								"infinite": false,
+								"number": 0
+							},
+							"submitted": {
+								"set": false,
+								"infinite": false,
+								"number": 0
+							},
+							"per_wall_clock": {
+								"set": false,
+								"infinite": false,
+								"number": 0
+							}
+						},
+						"tres_per_job": [],
+						"tres_per_hour": [],
+						"tres_per_day": [],
+						"tres_per_week": [],
+						"tres_per_minute": [],
+						"wall_clock": {
+							"set": false,
+							"infinite": false,
+							"number": 0
+						}
+					},
+					"min": {
+						"priority_threshold": {
+							"set": false,
+							"infinite": false,
+							"number": 0
+						}
+					},
+					"usage": {
+						"cpu": 0,
+						"submitted_jobs": 2,
+						"elapsed_cpu_seconds": 0
+					}
+				}
+			]
+		}
+	]
+}

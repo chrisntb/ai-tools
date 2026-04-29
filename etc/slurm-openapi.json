@@ -1,0 +1,1095 @@
+﻿{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Slurm REST API",
+    "description": "Slurm workload manager REST API (mock)",
+    "version": "0.0.39"
+  },
+  "servers": [
+    {
+      "url": "/slurm/v0.0.39"
+    }
+  ],
+  "components": {
+    "schemas": {
+      "NoValUint32": {
+        "type": "object",
+        "properties": {
+          "set": {
+            "type": "boolean"
+          },
+          "infinite": {
+            "type": "boolean"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "NoValUint64": {
+        "type": "object",
+        "properties": {
+          "set": {
+            "type": "boolean"
+          },
+          "infinite": {
+            "type": "boolean"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Node": {
+        "type": "object",
+        "required": [
+          "name",
+          "address",
+          "hostname",
+          "architecture",
+          "operating_system",
+          "state",
+          "cores",
+          "cpus",
+          "effective_cpus",
+          "sockets",
+          "threads",
+          "real_memory",
+          "alloc_memory",
+          "alloc_cpus",
+          "alloc_idle_cpus",
+          "temporary_disk",
+          "weight",
+          "partitions"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "n001"
+          },
+          "address": {
+            "type": "string",
+            "example": "10.0.1.1"
+          },
+          "hostname": {
+            "type": "string",
+            "example": "n001"
+          },
+          "architecture": {
+            "type": "string",
+            "example": "x86_64"
+          },
+          "operating_system": {
+            "type": "string",
+            "example": "Linux 5.15.0"
+          },
+          "state": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ALLOCATED",
+                "IDLE",
+                "DRAINING",
+                "DOWN",
+                "DRAINED",
+                "MIXED",
+                "COMPLETING",
+                "UNKNOWN"
+              ]
+            },
+            "example": [
+              "ALLOCATED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "example": "Scheduled maintenance"
+          },
+          "reason_set_by_user": {
+            "type": "string",
+            "example": "sysadmin"
+          },
+          "cores": {
+            "type": "integer",
+            "example": 16
+          },
+          "cpus": {
+            "type": "integer",
+            "example": 32
+          },
+          "effective_cpus": {
+            "type": "integer",
+            "example": 32
+          },
+          "sockets": {
+            "type": "integer",
+            "example": 2
+          },
+          "threads": {
+            "type": "integer",
+            "example": 2
+          },
+          "real_memory": {
+            "type": "integer",
+            "description": "Total real memory in MB",
+            "example": 131072
+          },
+          "alloc_memory": {
+            "type": "integer",
+            "description": "Allocated memory in MB",
+            "example": 65536
+          },
+          "alloc_cpus": {
+            "type": "integer",
+            "example": 24
+          },
+          "alloc_idle_cpus": {
+            "type": "integer",
+            "example": 8
+          },
+          "cpu_load": {
+            "type": "integer",
+            "description": "CPU load percentage",
+            "example": 78
+          },
+          "temporary_disk": {
+            "type": "integer",
+            "description": "Temporary disk space in MB",
+            "example": 204800
+          },
+          "weight": {
+            "type": "integer",
+            "example": 1
+          },
+          "gres": {
+            "type": "string",
+            "example": "gpu:a100:4"
+          },
+          "gres_used": {
+            "type": "string",
+            "example": "gpu:a100:4(IDX:0-3)"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "avx512",
+              "infiniband"
+            ]
+          },
+          "active_features": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "avx512",
+              "infiniband"
+            ]
+          },
+          "partitions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "compute",
+              "debug"
+            ]
+          },
+          "boot_time": {
+            "$ref": "#/components/schemas/NoValUint64"
+          },
+          "last_busy": {
+            "$ref": "#/components/schemas/NoValUint64"
+          },
+          "slurmd_start_time": {
+            "$ref": "#/components/schemas/NoValUint64"
+          },
+          "version": {
+            "type": "string",
+            "example": "23.11.4"
+          }
+        }
+      },
+      "NodesResponse": {
+        "type": "object",
+        "properties": {
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Node"
+            }
+          }
+        }
+      },
+      "ExitCode": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "SUCCESS",
+                "ERROR",
+                "TIMEOUT"
+              ]
+            }
+          },
+          "return_code": {
+            "$ref": "#/components/schemas/NoValUint32"
+          }
+        }
+      },
+      "Job": {
+        "type": "object",
+        "required": [
+          "job_id",
+          "name",
+          "account",
+          "cluster",
+          "partition",
+          "user_name",
+          "job_state"
+        ],
+        "properties": {
+          "job_id": {
+            "type": "integer",
+            "example": 100421
+          },
+          "name": {
+            "type": "string",
+            "example": "md-simulation"
+          },
+          "account": {
+            "type": "string",
+            "example": "physics"
+          },
+          "cluster": {
+            "type": "string",
+            "example": "hpc01"
+          },
+          "partition": {
+            "type": "string",
+            "example": "compute"
+          },
+          "qos": {
+            "type": "string",
+            "example": "normal"
+          },
+          "user_name": {
+            "type": "string",
+            "example": "alice"
+          },
+          "group_name": {
+            "type": "string",
+            "example": "physics"
+          },
+          "job_state": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "RUNNING",
+                "PENDING",
+                "COMPLETED",
+                "FAILED",
+                "CANCELLED",
+                "TIMEOUT",
+                "NODE_FAIL",
+                "PREEMPTED",
+                "SUSPENDED"
+              ]
+            },
+            "example": [
+              "RUNNING"
+            ]
+          },
+          "state_reason": {
+            "type": "string",
+            "example": "Resources"
+          },
+          "submit_time": {
+            "$ref": "#/components/schemas/NoValUint64"
+          },
+          "start_time": {
+            "$ref": "#/components/schemas/NoValUint64"
+          },
+          "end_time": {
+            "$ref": "#/components/schemas/NoValUint64"
+          },
+          "time_limit": {
+            "$ref": "#/components/schemas/NoValUint32"
+          },
+          "cpus": {
+            "$ref": "#/components/schemas/NoValUint32"
+          },
+          "node_count": {
+            "$ref": "#/components/schemas/NoValUint32"
+          },
+          "tasks": {
+            "$ref": "#/components/schemas/NoValUint32"
+          },
+          "nodes": {
+            "type": "string",
+            "example": "n002"
+          },
+          "batch_host": {
+            "type": "string",
+            "example": "n002"
+          },
+          "command": {
+            "type": "string",
+            "example": "/home/alice/jobs/md_run.sh"
+          },
+          "current_working_directory": {
+            "type": "string",
+            "example": "/scratch/alice/md-sim-001"
+          },
+          "standard_output": {
+            "type": "string",
+            "example": "/scratch/alice/md-sim-001/slurm-%j.out"
+          },
+          "standard_error": {
+            "type": "string",
+            "example": "/scratch/alice/md-sim-001/slurm-%j.err"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/NoValUint32"
+          },
+          "dependency": {
+            "type": "string",
+            "example": "afterok:100425"
+          },
+          "tres_req_str": {
+            "type": "string",
+            "example": "cpu=32,mem=128G,node=1"
+          },
+          "tres_alloc_str": {
+            "type": "string",
+            "example": "cpu=32,mem=128G,node=1"
+          },
+          "memory_per_cpu": {
+            "$ref": "#/components/schemas/NoValUint64"
+          },
+          "memory_per_node": {
+            "$ref": "#/components/schemas/NoValUint64"
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requeue": {
+            "type": "boolean",
+            "example": true
+          },
+          "hold": {
+            "type": "boolean"
+          },
+          "batch_flag": {
+            "type": "boolean",
+            "example": true
+          },
+          "comment": {
+            "type": "string"
+          },
+          "restart_cnt": {
+            "type": "integer"
+          },
+          "resv_name": {
+            "type": "string"
+          },
+          "exit_code": {
+            "$ref": "#/components/schemas/ExitCode"
+          }
+        }
+      },
+      "JobsResponse": {
+        "type": "object",
+        "properties": {
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            }
+          }
+        }
+      },
+      "PartitionDefaults": {
+        "type": "object",
+        "properties": {
+          "memory_per_cpu": {
+            "type": "integer",
+            "description": "Default memory per CPU in MB",
+            "example": 4096
+          },
+          "time": {
+            "$ref": "#/components/schemas/NoValUint32"
+          }
+        }
+      },
+      "PartitionMaximums": {
+        "type": "object",
+        "properties": {
+          "nodes": {
+            "$ref": "#/components/schemas/NoValUint32"
+          },
+          "time": {
+            "$ref": "#/components/schemas/NoValUint32"
+          },
+          "cpus_per_node": {
+            "$ref": "#/components/schemas/NoValUint32"
+          }
+        }
+      },
+      "Partition": {
+        "type": "object",
+        "required": [
+          "name",
+          "nodes",
+          "cpus",
+          "partition"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "compute"
+          },
+          "cluster": {
+            "type": "string",
+            "example": "hpc01"
+          },
+          "alternate": {
+            "type": "string",
+            "example": "compute"
+          },
+          "nodes": {
+            "type": "object",
+            "properties": {
+              "configured": {
+                "type": "string",
+                "example": "n[001-007]"
+              },
+              "total": {
+                "type": "integer",
+                "example": 7
+              }
+            }
+          },
+          "accounts": {
+            "type": "object",
+            "properties": {
+              "allowed": {
+                "type": "string"
+              },
+              "deny": {
+                "type": "string"
+              }
+            }
+          },
+          "groups": {
+            "type": "object",
+            "properties": {
+              "allowed": {
+                "type": "string"
+              }
+            }
+          },
+          "qos": {
+            "type": "object",
+            "properties": {
+              "allowed": {
+                "type": "string"
+              },
+              "deny": {
+                "type": "string"
+              },
+              "assigned": {
+                "type": "string",
+                "example": "normal"
+              }
+            }
+          },
+          "tres": {
+            "type": "object",
+            "properties": {
+              "billing_weights": {
+                "type": "string"
+              },
+              "configured": {
+                "type": "string",
+                "example": "cpu=224,mem=917504M,node=7"
+              }
+            }
+          },
+          "cpus": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "example": 224
+              }
+            }
+          },
+          "defaults": {
+            "$ref": "#/components/schemas/PartitionDefaults"
+          },
+          "maximums": {
+            "$ref": "#/components/schemas/PartitionMaximums"
+          },
+          "minimums": {
+            "type": "object",
+            "properties": {
+              "nodes": {
+                "type": "integer",
+                "example": 1
+              }
+            }
+          },
+          "priority": {
+            "type": "object",
+            "properties": {
+              "job_factor": {
+                "type": "integer",
+                "example": 1
+              },
+              "tier": {
+                "type": "integer",
+                "example": 1
+              }
+            }
+          },
+          "partition": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "UP",
+                    "DOWN",
+                    "DRAIN",
+                    "INACTIVE"
+                  ]
+                },
+                "example": [
+                  "UP"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "PartitionsResponse": {
+        "type": "object",
+        "properties": {
+          "partitions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Partition"
+            }
+          }
+        }
+      },
+      "Reservation": {
+        "type": "object",
+        "required": [
+          "name",
+          "flags",
+          "node_count"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "maintenance-2026-03-21"
+          },
+          "accounts": {
+            "type": "string",
+            "example": "physics"
+          },
+          "groups": {
+            "type": "string"
+          },
+          "users": {
+            "type": "string",
+            "example": "root,sysadmin"
+          },
+          "licenses": {
+            "type": "string"
+          },
+          "features": {
+            "type": "string"
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "MAINT",
+                "IGNORE_JOBS",
+                "SPEC_NODES",
+                "DAILY",
+                "WEEKLY",
+                "LICENSE_ONLY",
+                "OVERLAP",
+                "STATIC_ALLOC"
+              ]
+            },
+            "example": [
+              "MAINT",
+              "IGNORE_JOBS"
+            ]
+          },
+          "partition": {
+            "type": "string",
+            "example": "compute"
+          },
+          "node_list": {
+            "type": "string",
+            "example": "n[001-007]"
+          },
+          "node_count": {
+            "type": "integer",
+            "example": 7
+          },
+          "core_count": {
+            "type": "integer",
+            "example": 224
+          },
+          "start_time": {
+            "$ref": "#/components/schemas/NoValUint64"
+          },
+          "end_time": {
+            "$ref": "#/components/schemas/NoValUint64"
+          },
+          "tres": {
+            "type": "string",
+            "example": "cpu=224,node=7"
+          }
+        }
+      },
+      "ReservationsResponse": {
+        "type": "object",
+        "properties": {
+          "reservations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reservation"
+            }
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/nodes": {
+      "get": {
+        "summary": "List all nodes",
+        "operationId": "getNodes",
+        "tags": [
+          "Nodes"
+        ],
+        "responses": {
+          "200": {
+            "description": "List of cluster nodes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodesResponse"
+                },
+                "example": {
+                  "nodes": [
+                    {
+                      "name": "n001",
+                      "address": "10.0.1.1",
+                      "hostname": "n001",
+                      "architecture": "x86_64",
+                      "operating_system": "Linux 5.15.0",
+                      "state": [
+                        "ALLOCATED"
+                      ],
+                      "cores": 16,
+                      "cpus": 32,
+                      "effective_cpus": 32,
+                      "sockets": 2,
+                      "threads": 2,
+                      "real_memory": 131072,
+                      "alloc_memory": 65536,
+                      "alloc_cpus": 24,
+                      "alloc_idle_cpus": 8,
+                      "cpu_load": 78,
+                      "temporary_disk": 204800,
+                      "weight": 1,
+                      "gres": "",
+                      "gres_used": "",
+                      "features": [
+                        "avx512",
+                        "infiniband"
+                      ],
+                      "active_features": [
+                        "avx512",
+                        "infiniband"
+                      ],
+                      "partitions": [
+                        "compute",
+                        "debug"
+                      ],
+                      "version": "23.11.4"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/node/{node_name}": {
+      "get": {
+        "summary": "Get a specific node",
+        "operationId": "getNode",
+        "tags": [
+          "Nodes"
+        ],
+        "parameters": [
+          {
+            "name": "node_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "n001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Node details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodesResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Node not found"
+          }
+        }
+      }
+    },
+    "/jobs": {
+      "get": {
+        "summary": "List all jobs",
+        "operationId": "getJobs",
+        "tags": [
+          "Jobs"
+        ],
+        "parameters": [
+          {
+            "name": "user_name",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filter by user name"
+          },
+          {
+            "name": "account",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filter by account"
+          },
+          {
+            "name": "partition",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filter by partition"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of jobs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobsResponse"
+                },
+                "example": {
+                  "jobs": [
+                    {
+                      "job_id": 100421,
+                      "name": "md-simulation",
+                      "account": "physics",
+                      "cluster": "hpc01",
+                      "partition": "compute",
+                      "qos": "normal",
+                      "user_name": "alice",
+                      "group_name": "physics",
+                      "job_state": [
+                        "RUNNING"
+                      ],
+                      "cpus": {
+                        "set": true,
+                        "infinite": false,
+                        "number": 32
+                      },
+                      "node_count": {
+                        "set": true,
+                        "infinite": false,
+                        "number": 1
+                      },
+                      "nodes": "n002",
+                      "batch_host": "n002",
+                      "priority": {
+                        "set": true,
+                        "infinite": false,
+                        "number": 4872
+                      },
+                      "batch_flag": true,
+                      "requeue": true,
+                      "tres_req_str": "cpu=32,mem=128G,node=1",
+                      "tres_alloc_str": "cpu=32,mem=128G,node=1"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/job/{job_id}": {
+      "get": {
+        "summary": "Get a specific job",
+        "operationId": "getJob",
+        "tags": [
+          "Jobs"
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 100421
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Job details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Job not found"
+          }
+        }
+      }
+    },
+    "/partitions": {
+      "get": {
+        "summary": "List all partitions",
+        "operationId": "getPartitions",
+        "tags": [
+          "Partitions"
+        ],
+        "responses": {
+          "200": {
+            "description": "List of partitions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartitionsResponse"
+                },
+                "example": {
+                  "partitions": [
+                    {
+                      "name": "compute",
+                      "cluster": "hpc01",
+                      "nodes": {
+                        "configured": "n[001-007]",
+                        "total": 7
+                      },
+                      "cpus": {
+                        "total": 224
+                      },
+                      "defaults": {
+                        "time": {
+                          "set": true,
+                          "infinite": false,
+                          "number": 240
+                        },
+                        "memory_per_cpu": 4096
+                      },
+                      "maximums": {
+                        "time": {
+                          "set": true,
+                          "infinite": false,
+                          "number": 10080
+                        },
+                        "nodes": {
+                          "set": true,
+                          "infinite": false,
+                          "number": 7
+                        }
+                      },
+                      "minimums": {
+                        "nodes": 1
+                      },
+                      "qos": {
+                        "assigned": "normal"
+                      },
+                      "priority": {
+                        "job_factor": 1,
+                        "tier": 1
+                      },
+                      "partition": {
+                        "state": [
+                          "UP"
+                        ]
+                      },
+                      "tres": {
+                        "configured": "cpu=224,mem=917504M,node=7"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/partition/{partition_name}": {
+      "get": {
+        "summary": "Get a specific partition",
+        "operationId": "getPartition",
+        "tags": [
+          "Partitions"
+        ],
+        "parameters": [
+          {
+            "name": "partition_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "compute"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Partition details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartitionsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Partition not found"
+          }
+        }
+      }
+    },
+    "/reservations": {
+      "get": {
+        "summary": "List all reservations",
+        "operationId": "getReservations",
+        "tags": [
+          "Reservations"
+        ],
+        "responses": {
+          "200": {
+            "description": "List of reservations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationsResponse"
+                },
+                "example": {
+                  "reservations": [
+                    {
+                      "name": "maintenance-2026-03-21",
+                      "accounts": "",
+                      "users": "root,sysadmin",
+                      "flags": [
+                        "MAINT",
+                        "IGNORE_JOBS"
+                      ],
+                      "partition": "compute",
+                      "node_list": "n[001-007]",
+                      "node_count": 7,
+                      "core_count": 224,
+                      "tres": "cpu=224,node=7"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reservation/{reservation_name}": {
+      "get": {
+        "summary": "Get a specific reservation",
+        "operationId": "getReservation",
+        "tags": [
+          "Reservations"
+        ],
+        "parameters": [
+          {
+            "name": "reservation_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "maintenance-2026-03-21"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reservation details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Reservation not found"
+          }
+        }
+      }
+    }
+  }
+}

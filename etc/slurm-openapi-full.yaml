@@ -1,0 +1,1833 @@
+openapi: 3.0.3
+
+info:
+  title: Slurm REST API
+  description: |
+    Slurm workload manager REST API covering both the scheduler (/slurm/v0.0.39)
+    and the accounting database (/slurmdb/v0.0.44) endpoints.
+    All timestamp fields are Unix epoch seconds. NoVal fields carry set/infinite/number
+    to distinguish between "not set", "infinite", and an actual value.
+  version: 0.0.44
+
+servers:
+  - url: /
+    description: Local server
+
+tags:
+  - name: Nodes
+    description: Cluster compute nodes
+  - name: Jobs
+    description: Job queue and history
+  - name: Partitions
+    description: Scheduler partitions
+  - name: Reservations
+    description: Resource reservations
+  - name: Accounts
+    description: Accounting accounts (slurmdb)
+  - name: Users
+    description: Accounting users (slurmdb)
+  - name: TRES
+    description: Trackable resources (slurmdb)
+  - name: Associations
+    description: User–account associations (slurmdb)
+
+components:
+  schemas:
+
+    NoValUint32:
+      type: object
+      description: Integer that may be unset or infinite
+      properties:
+        set:      {type: boolean}
+        infinite: {type: boolean}
+        number:   {type: integer, format: int32}
+
+    NoValUint64:
+      type: object
+      description: 64-bit integer that may be unset or infinite; timestamps are Unix epoch seconds
+      properties:
+        set:      {type: boolean}
+        infinite: {type: boolean}
+        number:   {type: integer, format: int64}
+
+    # ──────────── Scheduler schemas ────────────
+
+    Node:
+      type: object
+      required: [name, address, hostname, architecture, operating_system, state,
+                 cores, cpus, effective_cpus, sockets, threads, real_memory,
+                 alloc_memory, alloc_cpus, alloc_idle_cpus, temporary_disk, weight, partitions]
+      properties:
+        name:               {type: string, example: n001}
+        address:            {type: string, example: 10.0.1.1}
+        hostname:           {type: string, example: n001}
+        architecture:       {type: string, example: x86_64}
+        operating_system:   {type: string, example: Linux 5.15.0}
+        state:
+          type: array
+          items: {type: string, enum: [ALLOCATED, IDLE, DRAINING, DOWN, DRAINED, MIXED, COMPLETING, UNKNOWN]}
+        reason:             {type: string}
+        reason_set_by_user: {type: string}
+        cores:              {type: integer, example: 16}
+        cpus:               {type: integer, example: 32}
+        effective_cpus:     {type: integer, example: 32}
+        sockets:            {type: integer, example: 2}
+        threads:            {type: integer, example: 2}
+        real_memory:        {type: integer, description: Total real memory in MB, example: 131072}
+        alloc_memory:       {type: integer, description: Allocated memory in MB, example: 65536}
+        alloc_cpus:         {type: integer, example: 24}
+        alloc_idle_cpus:    {type: integer, example: 8}
+        cpu_load:           {type: integer, description: CPU load percentage, example: 78}
+        temporary_disk:     {type: integer, description: Temporary disk in MB, example: 204800}
+        weight:             {type: integer, example: 1}
+        gres:               {type: string, example: "gpu:a100:4"}
+        gres_used:          {type: string, example: "gpu:a100:4(IDX:0-3)"}
+        features:           {type: array, items: {type: string}}
+        active_features:    {type: array, items: {type: string}}
+        partitions:         {type: array, items: {type: string}}
+        boot_time:          {$ref: '#/components/schemas/NoValUint64'}
+        last_busy:          {$ref: '#/components/schemas/NoValUint64'}
+        slurmd_start_time:  {$ref: '#/components/schemas/NoValUint64'}
+        version:            {type: string, example: 23.11.4}
+
+    NodesResponse:
+      type: object
+      properties:
+        nodes: {type: array, items: {$ref: '#/components/schemas/Node'}}
+
+    ExitCode:
+      type: object
+      properties:
+        status:
+          type: array
+          items: {type: string, enum: [SUCCESS, ERROR, TIMEOUT]}
+        return_code: {$ref: '#/components/schemas/NoValUint32'}
+
+    Job:
+      type: object
+      required: [job_id, name, account, cluster, partition, user_name, job_state]
+      properties:
+        job_id:                     {type: integer, example: 100421}
+        name:                       {type: string, example: md-simulation}
+        account:                    {type: string, example: physics}
+        cluster:                    {type: string, example: hpc01}
+        partition:                  {type: string, example: compute}
+        qos:                        {type: string, example: normal}
+        user_name:                  {type: string, example: alice}
+        group_name:                 {type: string, example: physics}
+        job_state:
+          type: array
+          items: {type: string, enum: [RUNNING, PENDING, COMPLETED, FAILED, CANCELLED, TIMEOUT, NODE_FAIL, PREEMPTED, SUSPENDED]}
+        state_reason:               {type: string}
+        submit_time:                {$ref: '#/components/schemas/NoValUint64'}
+        start_time:                 {$ref: '#/components/schemas/NoValUint64'}
+        end_time:                   {$ref: '#/components/schemas/NoValUint64'}
+        time_limit:                 {$ref: '#/components/schemas/NoValUint32'}
+        cpus:                       {$ref: '#/components/schemas/NoValUint32'}
+        node_count:                 {$ref: '#/components/schemas/NoValUint32'}
+        tasks:                      {$ref: '#/components/schemas/NoValUint32'}
+        nodes:                      {type: string}
+        batch_host:                 {type: string}
+        command:                    {type: string}
+        current_working_directory:  {type: string}
+        standard_output:            {type: string}
+        standard_error:             {type: string}
+        priority:                   {$ref: '#/components/schemas/NoValUint32'}
+        dependency:                 {type: string}
+        tres_req_str:               {type: string}
+        tres_alloc_str:             {type: string}
+        memory_per_cpu:             {$ref: '#/components/schemas/NoValUint64'}
+        memory_per_node:            {$ref: '#/components/schemas/NoValUint64'}
+        flags:                      {type: array, items: {type: string}}
+        requeue:                    {type: boolean}
+        hold:                       {type: boolean}
+        batch_flag:                 {type: boolean}
+        comment:                    {type: string}
+        restart_cnt:                {type: integer}
+        resv_name:                  {type: string}
+        exit_code:                  {$ref: '#/components/schemas/ExitCode'}
+
+    JobsResponse:
+      type: object
+      properties:
+        jobs: {type: array, items: {$ref: '#/components/schemas/Job'}}
+
+    Partition:
+      type: object
+      required: [name]
+      properties:
+        name:    {type: string, example: compute}
+        cluster: {type: string, example: hpc01}
+        nodes:
+          type: object
+          properties:
+            configured: {type: string, example: "n[001-005]"}
+            total:      {type: integer, example: 5}
+        cpus:
+          type: object
+          properties:
+            total: {type: integer, example: 160}
+        defaults:
+          type: object
+          properties:
+            memory_per_cpu: {type: integer, description: Default memory per CPU in MB, example: 4096}
+            time: {$ref: '#/components/schemas/NoValUint32'}
+        maximums:
+          type: object
+          properties:
+            nodes:        {$ref: '#/components/schemas/NoValUint32'}
+            time:         {$ref: '#/components/schemas/NoValUint32'}
+            cpus_per_node: {$ref: '#/components/schemas/NoValUint32'}
+        minimums:
+          type: object
+          properties:
+            nodes: {type: integer, example: 1}
+        qos:
+          type: object
+          properties:
+            allowed:  {type: string}
+            deny:     {type: string}
+            assigned: {type: string, example: normal}
+        tres:
+          type: object
+          properties:
+            configured: {type: string}
+        priority:
+          type: object
+          properties:
+            job_factor: {type: integer, example: 1}
+            tier:       {type: integer, example: 1}
+        partition:
+          type: object
+          properties:
+            state:
+              type: array
+              items: {type: string, enum: [UP, DOWN, DRAIN, INACTIVE]}
+
+    PartitionsResponse:
+      type: object
+      properties:
+        partitions: {type: array, items: {$ref: '#/components/schemas/Partition'}}
+
+    Reservation:
+      type: object
+      required: [name, flags, node_count]
+      properties:
+        name:       {type: string}
+        accounts:   {type: string}
+        groups:     {type: string}
+        users:      {type: string}
+        licenses:   {type: string}
+        features:   {type: string}
+        flags:
+          type: array
+          items: {type: string, enum: [MAINT, IGNORE_JOBS, SPEC_NODES, DAILY, WEEKLY, LICENSE_ONLY, OVERLAP, STATIC_ALLOC]}
+        partition:  {type: string}
+        node_list:  {type: string}
+        node_count: {type: integer}
+        core_count: {type: integer}
+        start_time: {$ref: '#/components/schemas/NoValUint64'}
+        end_time:   {$ref: '#/components/schemas/NoValUint64'}
+        tres:       {type: string}
+
+    ReservationsResponse:
+      type: object
+      properties:
+        reservations: {type: array, items: {$ref: '#/components/schemas/Reservation'}}
+
+    # ──────────── Accounting schemas ────────────
+
+    DbCoordinator:
+      type: object
+      properties:
+        name:   {type: string, example: alice}
+        direct: {type: boolean, example: true}
+
+    DbTres:
+      type: object
+      properties:
+        id:    {type: integer, example: 1}
+        type:  {type: string, enum: [cpu, mem, node, billing, gres, license, bb], example: cpu}
+        name:  {type: string, description: "Sub-type name (e.g. 'gpu' for gres/gpu). Empty for cpu/mem/node/billing.", example: ""}
+        count: {type: integer, description: Resource count in usage/limit contexts}
+
+    DbAssociationJobLimits:
+      type: object
+      properties:
+        running:        {$ref: '#/components/schemas/NoValUint32'}
+        submitted:      {$ref: '#/components/schemas/NoValUint32'}
+        per_wall_clock: {$ref: '#/components/schemas/NoValUint32'}
+
+    DbAssociationMax:
+      type: object
+      properties:
+        jobs:           {$ref: '#/components/schemas/DbAssociationJobLimits'}
+        tres_per_job:   {type: array, items: {$ref: '#/components/schemas/DbTres'}}
+        tres_per_hour:  {type: array, items: {$ref: '#/components/schemas/DbTres'}}
+        tres_per_day:   {type: array, items: {$ref: '#/components/schemas/DbTres'}}
+        tres_per_week:  {type: array, items: {$ref: '#/components/schemas/DbTres'}}
+        tres_per_minute: {type: array, items: {$ref: '#/components/schemas/DbTres'}}
+        wall_clock:     {$ref: '#/components/schemas/NoValUint32'}
+
+    DbAssociationMin:
+      type: object
+      properties:
+        priority_threshold: {$ref: '#/components/schemas/NoValUint32'}
+
+    DbAssociationUsage:
+      type: object
+      properties:
+        cpu:                 {type: number, format: double, description: CPU-seconds used}
+        submitted_jobs:      {type: integer}
+        elapsed_cpu_seconds: {type: number, format: double}
+
+    DbAssociation:
+      type: object
+      required: [id, cluster, account, user]
+      properties:
+        id:             {type: integer}
+        cluster:        {type: string}
+        account:        {type: string}
+        user:           {type: string, description: Empty string for account-level associations}
+        partition:      {type: string, description: Empty string means all partitions}
+        parent_account: {type: string}
+        default_qos:    {type: string}
+        qos:            {type: array, items: {type: string}}
+        is_default:     {type: boolean}
+        shares_raw:     {type: integer}
+        priority:       {$ref: '#/components/schemas/NoValUint32'}
+        comment:        {type: string}
+        flags:          {type: array, items: {type: string}}
+        max:            {$ref: '#/components/schemas/DbAssociationMax'}
+        min:            {$ref: '#/components/schemas/DbAssociationMin'}
+        usage:          {$ref: '#/components/schemas/DbAssociationUsage'}
+
+    DbAccount:
+      type: object
+      required: [name]
+      properties:
+        name:         {type: string, example: physics}
+        description:  {type: string}
+        organization: {type: string}
+        coordinators: {type: array, items: {$ref: '#/components/schemas/DbCoordinator'}}
+        associations: {type: array, items: {$ref: '#/components/schemas/DbAssociation'}}
+        flags:        {type: array, items: {type: string}}
+
+    DbUser:
+      type: object
+      required: [name]
+      properties:
+        name:           {type: string}
+        default_account: {type: string}
+        default_wckey:  {type: string}
+        admin_level:    {type: string, enum: [none, operator, administrator]}
+        associations:   {type: array, items: {$ref: '#/components/schemas/DbAssociation'}}
+        coordinators:   {type: array, items: {$ref: '#/components/schemas/DbCoordinator'}}
+        flags:          {type: array, items: {type: string}}
+
+    DbAccountsResponse:
+      type: object
+      properties:
+        accounts: {type: array, items: {$ref: '#/components/schemas/DbAccount'}}
+
+    DbUsersResponse:
+      type: object
+      properties:
+        users: {type: array, items: {$ref: '#/components/schemas/DbUser'}}
+
+    DbTresResponse:
+      type: object
+      properties:
+        tres: {type: array, items: {$ref: '#/components/schemas/DbTres'}}
+
+    DbAssociationsResponse:
+      type: object
+      properties:
+        associations: {type: array, items: {$ref: '#/components/schemas/DbAssociation'}}
+
+# ════════════════════════════════════════════════════════════
+# Paths — all timestamps relative to 2026-03-15 00:00:00 UTC
+#         (epoch 1742083200)
+# ════════════════════════════════════════════════════════════
+
+paths:
+
+  # ── Nodes ───────────────────────────────────────────────
+
+  /slurm/v0.0.39/nodes:
+    get:
+      summary: List all nodes
+      operationId: getNodes
+      tags: [Nodes]
+      responses:
+        '200':
+          description: List of cluster nodes
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NodesResponse'}
+              example:
+                nodes:
+                  - name: n001
+                    address: 10.0.1.1
+                    hostname: n001
+                    architecture: x86_64
+                    operating_system: Linux 5.15.0
+                    state: [ALLOCATED]
+                    cores: 16
+                    cpus: 32
+                    effective_cpus: 32
+                    sockets: 2
+                    threads: 2
+                    real_memory: 131072
+                    alloc_memory: 65536
+                    alloc_cpus: 24
+                    alloc_idle_cpus: 8
+                    cpu_load: 78
+                    temporary_disk: 204800
+                    weight: 1
+                    gres: "gpu:a100:4"
+                    gres_used: "gpu:a100:4(IDX:0-3)"
+                    features: [avx512, infiniband]
+                    active_features: [avx512, infiniband]
+                    partitions: [compute, debug]
+                    version: 23.11.4
+                    boot_time: {set: true, infinite: false, number: 1739596800}
+                    last_busy: {set: true, infinite: false, number: 1742083140}
+                    slurmd_start_time: {set: true, infinite: false, number: 1739596800}
+                  - name: n002
+                    address: 10.0.1.2
+                    hostname: n002
+                    architecture: x86_64
+                    operating_system: Linux 5.15.0
+                    state: [MIXED]
+                    cores: 16
+                    cpus: 32
+                    effective_cpus: 32
+                    sockets: 2
+                    threads: 2
+                    real_memory: 131072
+                    alloc_memory: 32768
+                    alloc_cpus: 16
+                    alloc_idle_cpus: 16
+                    cpu_load: 45
+                    temporary_disk: 204800
+                    weight: 1
+                    features: [avx512, infiniband]
+                    active_features: [avx512, infiniband]
+                    partitions: [compute]
+                    version: 23.11.4
+                    boot_time: {set: true, infinite: false, number: 1740739200}
+                    last_busy: {set: true, infinite: false, number: 1742083080}
+                    slurmd_start_time: {set: true, infinite: false, number: 1740739200}
+                  - name: n003
+                    address: 10.0.1.3
+                    hostname: n003
+                    architecture: x86_64
+                    operating_system: Linux 5.15.0
+                    state: [IDLE]
+                    cores: 16
+                    cpus: 32
+                    effective_cpus: 32
+                    sockets: 2
+                    threads: 2
+                    real_memory: 131072
+                    alloc_memory: 0
+                    alloc_cpus: 0
+                    alloc_idle_cpus: 32
+                    cpu_load: 2
+                    temporary_disk: 204800
+                    weight: 1
+                    features: [avx512]
+                    active_features: [avx512]
+                    partitions: [compute, debug]
+                    version: 23.11.4
+                    boot_time: {set: true, infinite: false, number: 1741478400}
+                    last_busy: {set: true, infinite: false, number: 1742079600}
+                    slurmd_start_time: {set: true, infinite: false, number: 1741478400}
+                  - name: n004
+                    address: 10.0.1.4
+                    hostname: n004
+                    architecture: x86_64
+                    operating_system: Linux 5.15.0
+                    state: [DRAINING]
+                    reason: Scheduled maintenance
+                    reason_set_by_user: sysadmin
+                    cores: 16
+                    cpus: 32
+                    effective_cpus: 32
+                    sockets: 2
+                    threads: 2
+                    real_memory: 131072
+                    alloc_memory: 16384
+                    alloc_cpus: 8
+                    alloc_idle_cpus: 0
+                    cpu_load: 22
+                    temporary_disk: 204800
+                    weight: 1
+                    features: [avx512, infiniband]
+                    active_features: [avx512]
+                    partitions: [compute]
+                    version: 23.11.4
+                    boot_time: {set: true, infinite: false, number: 1737196800}
+                    last_busy: {set: true, infinite: false, number: 1742081400}
+                    slurmd_start_time: {set: true, infinite: false, number: 1737196800}
+                  - name: n005
+                    address: 10.0.1.5
+                    hostname: n005
+                    architecture: x86_64
+                    operating_system: Linux 5.15.0
+                    state: [DOWN]
+                    reason: Hardware failure
+                    reason_set_by_user: slurm
+                    cores: 16
+                    cpus: 32
+                    effective_cpus: 32
+                    sockets: 2
+                    threads: 2
+                    real_memory: 131072
+                    alloc_memory: 0
+                    alloc_cpus: 0
+                    alloc_idle_cpus: 0
+                    temporary_disk: 204800
+                    weight: 1
+                    partitions: [compute]
+                    version: 23.11.4
+                    boot_time: {set: false, infinite: false, number: 0}
+                    last_busy: {set: true, infinite: false, number: 1741910400}
+                    slurmd_start_time: {set: false, infinite: false, number: 0}
+                  - name: n006
+                    address: 10.0.1.6
+                    hostname: n006
+                    architecture: aarch64
+                    operating_system: Linux 5.15.0
+                    state: [IDLE]
+                    cores: 32
+                    cpus: 64
+                    effective_cpus: 64
+                    sockets: 2
+                    threads: 2
+                    real_memory: 262144
+                    alloc_memory: 0
+                    alloc_cpus: 0
+                    alloc_idle_cpus: 64
+                    cpu_load: 1
+                    temporary_disk: 512000
+                    weight: 2
+                    gres: "gpu:h100:8"
+                    gres_used: ""
+                    features: [arm, infiniband]
+                    active_features: [arm, infiniband]
+                    partitions: [gpu]
+                    version: 23.11.4
+                    boot_time: {set: true, infinite: false, number: 1741651200}
+                    last_busy: {set: true, infinite: false, number: 1742076000}
+                    slurmd_start_time: {set: true, infinite: false, number: 1741651200}
+                  - name: n007
+                    address: 10.0.1.7
+                    hostname: n007
+                    architecture: x86_64
+                    operating_system: Linux 5.15.0
+                    state: [DRAINED]
+                    reason: Maintenance complete, pending reboot
+                    reason_set_by_user: sysadmin
+                    cores: 16
+                    cpus: 32
+                    effective_cpus: 32
+                    sockets: 2
+                    threads: 2
+                    real_memory: 131072
+                    alloc_memory: 0
+                    alloc_cpus: 0
+                    alloc_idle_cpus: 0
+                    temporary_disk: 204800
+                    weight: 1
+                    partitions: [compute]
+                    version: 23.11.4
+                    boot_time: {set: true, infinite: false, number: 1742079600}
+                    last_busy: {set: true, infinite: false, number: 1741824000}
+                    slurmd_start_time: {set: true, infinite: false, number: 1742079600}
+
+  /slurm/v0.0.39/node/{node_name}:
+    get:
+      summary: Get a specific node
+      operationId: getNode
+      tags: [Nodes]
+      parameters:
+        - name: node_name
+          in: path
+          required: true
+          schema: {type: string}
+          example: n001
+      responses:
+        '200':
+          description: Node details
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NodesResponse'}
+        '404': {description: Node not found}
+
+  # ── Jobs ────────────────────────────────────────────────
+
+  /slurm/v0.0.39/jobs:
+    get:
+      summary: List all jobs
+      operationId: getJobs
+      tags: [Jobs]
+      parameters:
+        - name: user_name
+          in: query
+          schema: {type: string}
+          description: Filter by user
+        - name: account
+          in: query
+          schema: {type: string}
+          description: Filter by account
+        - name: partition
+          in: query
+          schema: {type: string}
+          description: Filter by partition
+      responses:
+        '200':
+          description: List of jobs
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/JobsResponse'}
+              example:
+                jobs:
+                  - job_id: 100421
+                    name: md-simulation
+                    account: physics
+                    cluster: hpc01
+                    partition: compute
+                    qos: normal
+                    user_name: alice
+                    group_name: physics
+                    job_state: [RUNNING]
+                    submit_time: {set: true, infinite: false, number: 1742076000}
+                    start_time: {set: true, infinite: false, number: 1742079600}
+                    end_time: {set: false, infinite: false, number: 0}
+                    time_limit: {set: true, infinite: false, number: 240}
+                    cpus: {set: true, infinite: false, number: 32}
+                    node_count: {set: true, infinite: false, number: 1}
+                    nodes: n001
+                    batch_host: n001
+                    command: /home/alice/jobs/md_run.sh
+                    current_working_directory: /scratch/alice/md-sim-001
+                    standard_output: /scratch/alice/md-sim-001/slurm-%j.out
+                    standard_error: /scratch/alice/md-sim-001/slurm-%j.err
+                    priority: {set: true, infinite: false, number: 4872}
+                    tres_req_str: "cpu=32,mem=128G,node=1"
+                    tres_alloc_str: "cpu=32,mem=128G,node=1"
+                    batch_flag: true
+                    requeue: true
+                    memory_per_node: {set: true, infinite: false, number: 131072}
+                  - job_id: 100422
+                    name: protein-fold
+                    account: biology
+                    cluster: hpc01
+                    partition: compute
+                    qos: high
+                    user_name: bob
+                    group_name: biology
+                    job_state: [PENDING]
+                    state_reason: Resources
+                    submit_time: {set: true, infinite: false, number: 1742081400}
+                    start_time: {set: false, infinite: false, number: 0}
+                    end_time: {set: false, infinite: false, number: 0}
+                    time_limit: {set: true, infinite: false, number: 480}
+                    cpus: {set: true, infinite: false, number: 64}
+                    node_count: {set: true, infinite: false, number: 2}
+                    command: /home/bob/protein/run.sh
+                    current_working_directory: /scratch/bob/protein-001
+                    priority: {set: true, infinite: false, number: 3201}
+                    tres_req_str: "cpu=64,mem=256G,node=2"
+                    batch_flag: true
+                    requeue: false
+                    dependency: afterok:100421
+                  - job_id: 100425
+                    name: genome-seq
+                    account: biology
+                    cluster: hpc01
+                    partition: compute
+                    qos: normal
+                    user_name: dave
+                    group_name: biology
+                    job_state: [RUNNING]
+                    submit_time: {set: true, infinite: false, number: 1742068800}
+                    start_time: {set: true, infinite: false, number: 1742072400}
+                    end_time: {set: false, infinite: false, number: 0}
+                    time_limit: {set: true, infinite: false, number: 720}
+                    cpus: {set: true, infinite: false, number: 128}
+                    node_count: {set: true, infinite: false, number: 4}
+                    nodes: "n002,n003,n006,n007"
+                    batch_host: n002
+                    command: /home/dave/genome/pipeline.sh
+                    current_working_directory: /scratch/dave/genome-seq-042
+                    priority: {set: true, infinite: false, number: 5100}
+                    tres_req_str: "cpu=128,mem=512G,node=4"
+                    tres_alloc_str: "cpu=128,mem=512G,node=4"
+                    batch_flag: true
+                    requeue: true
+                    comment: "Whole genome sequencing — grant #2024-BIO-001"
+                  - job_id: 100419
+                    name: data-analysis
+                    account: physics
+                    cluster: hpc01
+                    partition: compute
+                    qos: normal
+                    user_name: alice
+                    group_name: physics
+                    job_state: [COMPLETED]
+                    submit_time: {set: true, infinite: false, number: 1741996800}
+                    start_time: {set: true, infinite: false, number: 1742000400}
+                    end_time: {set: true, infinite: false, number: 1742004000}
+                    time_limit: {set: true, infinite: false, number: 120}
+                    cpus: {set: true, infinite: false, number: 8}
+                    node_count: {set: true, infinite: false, number: 1}
+                    nodes: n003
+                    batch_host: n003
+                    command: /home/alice/analysis/run_analysis.py
+                    current_working_directory: /scratch/alice/analysis-099
+                    priority: {set: true, infinite: false, number: 2100}
+                    tres_req_str: "cpu=8,mem=32G,node=1"
+                    tres_alloc_str: "cpu=8,mem=32G,node=1"
+                    batch_flag: true
+                    requeue: true
+                    exit_code:
+                      status: [SUCCESS]
+                      return_code: {set: true, infinite: false, number: 0}
+                  - job_id: 100418
+                    name: test-run
+                    account: cs
+                    cluster: hpc01
+                    partition: debug
+                    qos: debug
+                    user_name: carol
+                    group_name: cs
+                    job_state: [FAILED]
+                    submit_time: {set: true, infinite: false, number: 1741910400}
+                    start_time: {set: true, infinite: false, number: 1741910700}
+                    end_time: {set: true, infinite: false, number: 1741911000}
+                    time_limit: {set: true, infinite: false, number: 30}
+                    cpus: {set: true, infinite: false, number: 4}
+                    node_count: {set: true, infinite: false, number: 1}
+                    nodes: n002
+                    batch_host: n002
+                    command: /home/carol/test.sh
+                    current_working_directory: /home/carol
+                    priority: {set: true, infinite: false, number: 1500}
+                    tres_req_str: "cpu=4,mem=8G,node=1"
+                    tres_alloc_str: "cpu=4,mem=8G,node=1"
+                    batch_flag: true
+                    requeue: false
+                    exit_code:
+                      status: [ERROR]
+                      return_code: {set: true, infinite: false, number: 1}
+                  - job_id: 100416
+                    name: climate-model
+                    account: earth-sci
+                    cluster: hpc01
+                    partition: compute
+                    qos: normal
+                    user_name: eve
+                    group_name: earth-sci
+                    job_state: [CANCELLED]
+                    submit_time: {set: true, infinite: false, number: 1741824000}
+                    start_time: {set: true, infinite: false, number: 1741824600}
+                    end_time: {set: true, infinite: false, number: 1741827600}
+                    time_limit: {set: true, infinite: false, number: 1440}
+                    cpus: {set: true, infinite: false, number: 256}
+                    node_count: {set: true, infinite: false, number: 8}
+                    command: /home/eve/climate/run.sh
+                    current_working_directory: /scratch/eve/climate-2026
+                    priority: {set: true, infinite: false, number: 3000}
+                    tres_req_str: "cpu=256,mem=1T,node=8"
+                    batch_flag: true
+                    requeue: false
+
+  /slurm/v0.0.39/job/{job_id}:
+    get:
+      summary: Get a specific job
+      operationId: getJob
+      tags: [Jobs]
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema: {type: integer}
+          example: 100421
+      responses:
+        '200':
+          description: Job details
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/JobsResponse'}
+        '404': {description: Job not found}
+
+  # ── Partitions ──────────────────────────────────────────
+
+  /slurm/v0.0.39/partitions:
+    get:
+      summary: List all partitions
+      operationId: getPartitions
+      tags: [Partitions]
+      responses:
+        '200':
+          description: List of partitions
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PartitionsResponse'}
+              example:
+                partitions:
+                  - name: compute
+                    cluster: hpc01
+                    nodes: {configured: "n[001-005]", total: 5}
+                    cpus: {total: 160}
+                    defaults:
+                      time: {set: true, infinite: false, number: 240}
+                      memory_per_cpu: 4096
+                    maximums:
+                      time: {set: true, infinite: false, number: 10080}
+                      nodes: {set: true, infinite: false, number: 5}
+                    minimums: {nodes: 1}
+                    qos: {assigned: normal, allowed: "normal,high"}
+                    priority: {job_factor: 1, tier: 1}
+                    partition: {state: [UP]}
+                    tres: {configured: "cpu=160,mem=655360M,node=5"}
+                  - name: gpu
+                    cluster: hpc01
+                    nodes: {configured: n006, total: 1}
+                    cpus: {total: 64}
+                    defaults:
+                      time: {set: true, infinite: false, number: 120}
+                      memory_per_cpu: 8192
+                    maximums:
+                      time: {set: true, infinite: false, number: 2880}
+                      nodes: {set: true, infinite: false, number: 1}
+                    minimums: {nodes: 1}
+                    qos: {assigned: gpu}
+                    priority: {job_factor: 2, tier: 2}
+                    partition: {state: [UP]}
+                    tres: {configured: "cpu=64,mem=262144M,node=1,gres/gpu=8"}
+                  - name: debug
+                    cluster: hpc01
+                    nodes: {configured: "n[001-003]", total: 3}
+                    cpus: {total: 96}
+                    defaults:
+                      time: {set: true, infinite: false, number: 30}
+                      memory_per_cpu: 2048
+                    maximums:
+                      time: {set: true, infinite: false, number: 60}
+                      nodes: {set: true, infinite: false, number: 2}
+                      cpus_per_node: {set: true, infinite: false, number: 16}
+                    minimums: {nodes: 1}
+                    qos: {assigned: debug}
+                    priority: {job_factor: 1, tier: 0}
+                    partition: {state: [UP]}
+                    tres: {configured: "cpu=96,mem=393216M,node=3"}
+                  - name: maintenance
+                    cluster: hpc01
+                    nodes: {configured: n007, total: 1}
+                    cpus: {total: 32}
+                    defaults:
+                      time: {set: true, infinite: false, number: 60}
+                    maximums:
+                      time: {set: true, infinite: false, number: 1440}
+                    minimums: {nodes: 1}
+                    priority: {job_factor: 1, tier: 0}
+                    partition: {state: [DRAIN]}
+                    tres: {configured: "cpu=32,mem=131072M,node=1"}
+
+  /slurm/v0.0.39/partition/{partition_name}:
+    get:
+      summary: Get a specific partition
+      operationId: getPartition
+      tags: [Partitions]
+      parameters:
+        - name: partition_name
+          in: path
+          required: true
+          schema: {type: string}
+          example: compute
+      responses:
+        '200':
+          description: Partition details
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PartitionsResponse'}
+        '404': {description: Partition not found}
+
+  # ── Reservations ────────────────────────────────────────
+
+  /slurm/v0.0.39/reservations:
+    get:
+      summary: List all reservations
+      operationId: getReservations
+      tags: [Reservations]
+      responses:
+        '200':
+          description: List of reservations
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReservationsResponse'}
+              example:
+                reservations:
+                  - name: maintenance-2026-03-21
+                    users: root,sysadmin
+                    flags: [MAINT, IGNORE_JOBS]
+                    partition: compute
+                    node_list: "n[001-005]"
+                    node_count: 5
+                    core_count: 80
+                    start_time: {set: true, infinite: false, number: 1742601600}
+                    end_time: {set: true, infinite: false, number: 1742616000}
+                    tres: "cpu=160,node=5"
+                  - name: physics-priority
+                    accounts: physics
+                    users: "alice,dave"
+                    flags: [SPEC_NODES]
+                    partition: compute
+                    node_list: "n[001-002]"
+                    node_count: 2
+                    core_count: 32
+                    start_time: {set: true, infinite: false, number: 1742079600}
+                    end_time: {set: true, infinite: false, number: 1742169600}
+                    tres: "cpu=64,node=2"
+                  - name: gpu-weekly-maintenance
+                    users: root
+                    flags: [MAINT, WEEKLY]
+                    partition: gpu
+                    node_list: n006
+                    node_count: 1
+                    core_count: 32
+                    start_time: {set: true, infinite: false, number: 1742256000}
+                    end_time: {set: true, infinite: false, number: 1742263200}
+                    tres: "cpu=64,node=1"
+
+  /slurm/v0.0.39/reservation/{reservation_name}:
+    get:
+      summary: Get a specific reservation
+      operationId: getReservation
+      tags: [Reservations]
+      parameters:
+        - name: reservation_name
+          in: path
+          required: true
+          schema: {type: string}
+          example: maintenance-2026-03-21
+      responses:
+        '200':
+          description: Reservation details
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReservationsResponse'}
+        '404': {description: Reservation not found}
+
+  # ── Accounts ─────────────────────────────────────────────
+
+  /slurmdb/v0.0.44/accounts/:
+    get:
+      summary: List all accounting accounts
+      operationId: getAccounts
+      tags: [Accounts]
+      responses:
+        '200':
+          description: List of accounts
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DbAccountsResponse'}
+              example:
+                accounts:
+                  - name: root
+                    description: Root account
+                    organization: University of Science
+                    coordinators:
+                      - {name: sysadmin, direct: true}
+                    flags: []
+                    associations:
+                      - id: 1
+                        cluster: hpc01
+                        account: root
+                        user: ""
+                        partition: ""
+                        parent_account: ""
+                        default_qos: normal
+                        qos: [normal, high, debug, gpu]
+                        is_default: true
+                        shares_raw: 1
+                        priority: {set: false, infinite: false, number: 0}
+                        comment: ""
+                        flags: []
+                        max:
+                          jobs: {running: {set: false, infinite: false, number: 0}, submitted: {set: false, infinite: false, number: 0}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                          tres_per_job: []
+                          tres_per_hour: []
+                          tres_per_day: []
+                          tres_per_week: []
+                          tres_per_minute: []
+                          wall_clock: {set: false, infinite: false, number: 0}
+                        min:
+                          priority_threshold: {set: false, infinite: false, number: 0}
+                        usage: {cpu: 0, submitted_jobs: 0, elapsed_cpu_seconds: 0}
+                      - id: 11
+                        cluster: hpc01
+                        account: root
+                        user: sysadmin
+                        partition: ""
+                        parent_account: root
+                        default_qos: normal
+                        qos: [normal, high, debug, gpu]
+                        is_default: true
+                        shares_raw: 1
+                        priority: {set: false, infinite: false, number: 0}
+                        comment: System administrator
+                        flags: []
+                        max:
+                          jobs: {running: {set: false, infinite: false, number: 0}, submitted: {set: false, infinite: false, number: 0}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                          tres_per_job: []
+                          tres_per_hour: []
+                          tres_per_day: []
+                          tres_per_week: []
+                          tres_per_minute: []
+                          wall_clock: {set: false, infinite: false, number: 0}
+                        min:
+                          priority_threshold: {set: false, infinite: false, number: 0}
+                        usage: {cpu: 0, submitted_jobs: 2, elapsed_cpu_seconds: 0}
+                  - name: physics
+                    description: Physics Department
+                    organization: University of Science
+                    coordinators:
+                      - {name: alice, direct: true}
+                    flags: []
+                    associations:
+                      - id: 2
+                        cluster: hpc01
+                        account: physics
+                        user: ""
+                        partition: ""
+                        parent_account: root
+                        default_qos: normal
+                        qos: [normal, high]
+                        is_default: false
+                        shares_raw: 200
+                        priority: {set: false, infinite: false, number: 0}
+                        comment: Physics Department
+                        flags: []
+                        max:
+                          jobs: {running: {set: true, infinite: false, number: 500}, submitted: {set: true, infinite: false, number: 2000}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                          tres_per_job: []
+                          tres_per_hour: []
+                          tres_per_day: []
+                          tres_per_week: []
+                          tres_per_minute: []
+                          wall_clock: {set: true, infinite: false, number: 10080}
+                        min:
+                          priority_threshold: {set: false, infinite: false, number: 0}
+                        usage: {cpu: 1843200, submitted_jobs: 1240, elapsed_cpu_seconds: 1843200}
+                      - id: 3
+                        cluster: hpc01
+                        account: physics
+                        user: alice
+                        partition: ""
+                        parent_account: physics
+                        default_qos: normal
+                        qos: [normal, high]
+                        is_default: true
+                        shares_raw: 100
+                        priority: {set: false, infinite: false, number: 0}
+                        comment: ""
+                        flags: []
+                        max:
+                          jobs: {running: {set: true, infinite: false, number: 50}, submitted: {set: true, infinite: false, number: 200}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                          tres_per_job: []
+                          tres_per_hour: []
+                          tres_per_day: []
+                          tres_per_week: []
+                          tres_per_minute: []
+                          wall_clock: {set: true, infinite: false, number: 10080}
+                        min:
+                          priority_threshold: {set: false, infinite: false, number: 0}
+                        usage: {cpu: 921600, submitted_jobs: 620, elapsed_cpu_seconds: 921600}
+                  - name: biology
+                    description: Biology Department
+                    organization: University of Science
+                    coordinators:
+                      - {name: dave, direct: true}
+                      - {name: bob, direct: false}
+                    flags: []
+                    associations:
+                      - id: 4
+                        cluster: hpc01
+                        account: biology
+                        user: ""
+                        partition: ""
+                        parent_account: root
+                        default_qos: normal
+                        qos: [normal, high]
+                        is_default: false
+                        shares_raw: 150
+                        priority: {set: false, infinite: false, number: 0}
+                        comment: Biology Department
+                        flags: []
+                        max:
+                          jobs: {running: {set: true, infinite: false, number: 300}, submitted: {set: true, infinite: false, number: 1000}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                          tres_per_job: []
+                          tres_per_hour: []
+                          tres_per_day: []
+                          tres_per_week: []
+                          tres_per_minute: []
+                          wall_clock: {set: true, infinite: false, number: 10080}
+                        min:
+                          priority_threshold: {set: false, infinite: false, number: 0}
+                        usage: {cpu: 2764800, submitted_jobs: 890, elapsed_cpu_seconds: 2764800}
+                      - id: 5
+                        cluster: hpc01
+                        account: biology
+                        user: bob
+                        partition: ""
+                        parent_account: biology
+                        default_qos: normal
+                        qos: [normal]
+                        is_default: true
+                        shares_raw: 50
+                        priority: {set: false, infinite: false, number: 0}
+                        comment: ""
+                        flags: []
+                        max:
+                          jobs: {running: {set: true, infinite: false, number: 20}, submitted: {set: true, infinite: false, number: 100}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                          tres_per_job: []
+                          tres_per_hour: []
+                          tres_per_day: []
+                          tres_per_week: []
+                          tres_per_minute: []
+                          wall_clock: {set: true, infinite: false, number: 2880}
+                        min:
+                          priority_threshold: {set: false, infinite: false, number: 0}
+                        usage: {cpu: 460800, submitted_jobs: 310, elapsed_cpu_seconds: 460800}
+                      - id: 6
+                        cluster: hpc01
+                        account: biology
+                        user: dave
+                        partition: ""
+                        parent_account: biology
+                        default_qos: normal
+                        qos: [normal, high]
+                        is_default: true
+                        shares_raw: 100
+                        priority: {set: false, infinite: false, number: 0}
+                        comment: ""
+                        flags: []
+                        max:
+                          jobs: {running: {set: false, infinite: false, number: 0}, submitted: {set: false, infinite: false, number: 0}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                          tres_per_job: []
+                          tres_per_hour: []
+                          tres_per_day: []
+                          tres_per_week: []
+                          tres_per_minute: []
+                          wall_clock: {set: false, infinite: false, number: 0}
+                        min:
+                          priority_threshold: {set: false, infinite: false, number: 0}
+                        usage: {cpu: 2304000, submitted_jobs: 580, elapsed_cpu_seconds: 2304000}
+                  - name: cs
+                    description: Computer Science
+                    organization: University of Science
+                    coordinators:
+                      - {name: carol, direct: true}
+                    flags: []
+                    associations:
+                      - id: 7
+                        cluster: hpc01
+                        account: cs
+                        user: ""
+                        partition: ""
+                        parent_account: root
+                        default_qos: normal
+                        qos: [normal, debug]
+                        is_default: false
+                        shares_raw: 100
+                        priority: {set: false, infinite: false, number: 0}
+                        comment: Computer Science
+                        flags: []
+                        max:
+                          jobs: {running: {set: false, infinite: false, number: 0}, submitted: {set: false, infinite: false, number: 0}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                          tres_per_job: []
+                          tres_per_hour: []
+                          tres_per_day: []
+                          tres_per_week: []
+                          tres_per_minute: []
+                          wall_clock: {set: false, infinite: false, number: 0}
+                        min:
+                          priority_threshold: {set: false, infinite: false, number: 0}
+                        usage: {cpu: 307200, submitted_jobs: 215, elapsed_cpu_seconds: 307200}
+                      - id: 8
+                        cluster: hpc01
+                        account: cs
+                        user: carol
+                        partition: ""
+                        parent_account: cs
+                        default_qos: debug
+                        qos: [normal, debug]
+                        is_default: true
+                        shares_raw: 100
+                        priority: {set: false, infinite: false, number: 0}
+                        comment: ""
+                        flags: []
+                        max:
+                          jobs: {running: {set: true, infinite: false, number: 10}, submitted: {set: true, infinite: false, number: 50}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                          tres_per_job: []
+                          tres_per_hour: []
+                          tres_per_day: []
+                          tres_per_week: []
+                          tres_per_minute: []
+                          wall_clock: {set: true, infinite: false, number: 60}
+                        min:
+                          priority_threshold: {set: false, infinite: false, number: 0}
+                        usage: {cpu: 307200, submitted_jobs: 215, elapsed_cpu_seconds: 307200}
+                  - name: earth-sci
+                    description: Earth Sciences
+                    organization: University of Science
+                    coordinators: []
+                    flags: []
+                    associations:
+                      - id: 9
+                        cluster: hpc01
+                        account: earth-sci
+                        user: ""
+                        partition: ""
+                        parent_account: root
+                        default_qos: normal
+                        qos: [normal]
+                        is_default: false
+                        shares_raw: 75
+                        priority: {set: false, infinite: false, number: 0}
+                        comment: Earth Sciences
+                        flags: []
+                        max:
+                          jobs: {running: {set: false, infinite: false, number: 0}, submitted: {set: false, infinite: false, number: 0}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                          tres_per_job: []
+                          tres_per_hour: []
+                          tres_per_day: []
+                          tres_per_week: []
+                          tres_per_minute: []
+                          wall_clock: {set: false, infinite: false, number: 0}
+                        min:
+                          priority_threshold: {set: false, infinite: false, number: 0}
+                        usage: {cpu: 614400, submitted_jobs: 88, elapsed_cpu_seconds: 614400}
+                      - id: 10
+                        cluster: hpc01
+                        account: earth-sci
+                        user: eve
+                        partition: ""
+                        parent_account: earth-sci
+                        default_qos: normal
+                        qos: [normal]
+                        is_default: true
+                        shares_raw: 75
+                        priority: {set: false, infinite: false, number: 0}
+                        comment: ""
+                        flags: []
+                        max:
+                          jobs: {running: {set: false, infinite: false, number: 0}, submitted: {set: false, infinite: false, number: 0}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                          tres_per_job: []
+                          tres_per_hour: []
+                          tres_per_day: []
+                          tres_per_week: []
+                          tres_per_minute: []
+                          wall_clock: {set: false, infinite: false, number: 0}
+                        min:
+                          priority_threshold: {set: false, infinite: false, number: 0}
+                        usage: {cpu: 614400, submitted_jobs: 88, elapsed_cpu_seconds: 614400}
+
+  /slurmdb/v0.0.44/account/{account_name}:
+    get:
+      summary: Get a specific account
+      operationId: getAccount
+      tags: [Accounts]
+      parameters:
+        - name: account_name
+          in: path
+          required: true
+          schema: {type: string}
+          example: physics
+      responses:
+        '200':
+          description: Account details
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DbAccountsResponse'}
+        '404': {description: Account not found}
+
+  # ── Users ─────────────────────────────────────────────────
+
+  /slurmdb/v0.0.44/users/:
+    get:
+      summary: List all users
+      operationId: getUsers
+      tags: [Users]
+      parameters:
+        - name: with_assocs
+          in: query
+          schema: {type: boolean}
+          description: Include association details
+        - name: with_coords
+          in: query
+          schema: {type: boolean}
+          description: Include coordinator details
+      responses:
+        '200':
+          description: List of users
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DbUsersResponse'}
+              example:
+                users:
+                  - name: alice
+                    default_account: physics
+                    default_wckey: ""
+                    admin_level: none
+                    flags: []
+                    coordinators:
+                      - {name: alice, direct: true}
+                    associations:
+                      - id: 3
+                        cluster: hpc01
+                        account: physics
+                        user: alice
+                        partition: ""
+                        parent_account: physics
+                        default_qos: normal
+                        qos: [normal, high]
+                        is_default: true
+                        shares_raw: 100
+                        priority: {set: false, infinite: false, number: 0}
+                        comment: ""
+                        flags: []
+                        max:
+                          jobs: {running: {set: true, infinite: false, number: 50}, submitted: {set: true, infinite: false, number: 200}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                          tres_per_job: []
+                          tres_per_hour: []
+                          tres_per_day: []
+                          tres_per_week: []
+                          tres_per_minute: []
+                          wall_clock: {set: true, infinite: false, number: 10080}
+                        min:
+                          priority_threshold: {set: false, infinite: false, number: 0}
+                        usage: {cpu: 921600, submitted_jobs: 620, elapsed_cpu_seconds: 921600}
+                  - name: bob
+                    default_account: biology
+                    default_wckey: ""
+                    admin_level: none
+                    flags: []
+                    coordinators: []
+                    associations:
+                      - id: 5
+                        cluster: hpc01
+                        account: biology
+                        user: bob
+                        partition: ""
+                        parent_account: biology
+                        default_qos: normal
+                        qos: [normal]
+                        is_default: true
+                        shares_raw: 50
+                        priority: {set: false, infinite: false, number: 0}
+                        comment: ""
+                        flags: []
+                        max:
+                          jobs: {running: {set: true, infinite: false, number: 20}, submitted: {set: true, infinite: false, number: 100}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                          tres_per_job: []
+                          tres_per_hour: []
+                          tres_per_day: []
+                          tres_per_week: []
+                          tres_per_minute: []
+                          wall_clock: {set: true, infinite: false, number: 2880}
+                        min:
+                          priority_threshold: {set: false, infinite: false, number: 0}
+                        usage: {cpu: 460800, submitted_jobs: 310, elapsed_cpu_seconds: 460800}
+                  - name: carol
+                    default_account: cs
+                    default_wckey: ""
+                    admin_level: operator
+                    flags: [operator]
+                    coordinators:
+                      - {name: carol, direct: true}
+                    associations:
+                      - id: 8
+                        cluster: hpc01
+                        account: cs
+                        user: carol
+                        partition: ""
+                        parent_account: cs
+                        default_qos: debug
+                        qos: [normal, debug]
+                        is_default: true
+                        shares_raw: 100
+                        priority: {set: false, infinite: false, number: 0}
+                        comment: ""
+                        flags: []
+                        max:
+                          jobs: {running: {set: true, infinite: false, number: 10}, submitted: {set: true, infinite: false, number: 50}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                          tres_per_job: []
+                          tres_per_hour: []
+                          tres_per_day: []
+                          tres_per_week: []
+                          tres_per_minute: []
+                          wall_clock: {set: true, infinite: false, number: 60}
+                        min:
+                          priority_threshold: {set: false, infinite: false, number: 0}
+                        usage: {cpu: 307200, submitted_jobs: 215, elapsed_cpu_seconds: 307200}
+                  - name: dave
+                    default_account: biology
+                    default_wckey: ""
+                    admin_level: none
+                    flags: []
+                    coordinators:
+                      - {name: dave, direct: true}
+                    associations:
+                      - id: 6
+                        cluster: hpc01
+                        account: biology
+                        user: dave
+                        partition: ""
+                        parent_account: biology
+                        default_qos: normal
+                        qos: [normal, high]
+                        is_default: true
+                        shares_raw: 100
+                        priority: {set: false, infinite: false, number: 0}
+                        comment: ""
+                        flags: []
+                        max:
+                          jobs: {running: {set: false, infinite: false, number: 0}, submitted: {set: false, infinite: false, number: 0}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                          tres_per_job: []
+                          tres_per_hour: []
+                          tres_per_day: []
+                          tres_per_week: []
+                          tres_per_minute: []
+                          wall_clock: {set: false, infinite: false, number: 0}
+                        min:
+                          priority_threshold: {set: false, infinite: false, number: 0}
+                        usage: {cpu: 2304000, submitted_jobs: 580, elapsed_cpu_seconds: 2304000}
+                  - name: eve
+                    default_account: earth-sci
+                    default_wckey: ""
+                    admin_level: none
+                    flags: []
+                    coordinators: []
+                    associations:
+                      - id: 10
+                        cluster: hpc01
+                        account: earth-sci
+                        user: eve
+                        partition: ""
+                        parent_account: earth-sci
+                        default_qos: normal
+                        qos: [normal]
+                        is_default: true
+                        shares_raw: 75
+                        priority: {set: false, infinite: false, number: 0}
+                        comment: ""
+                        flags: []
+                        max:
+                          jobs: {running: {set: false, infinite: false, number: 0}, submitted: {set: false, infinite: false, number: 0}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                          tres_per_job: []
+                          tres_per_hour: []
+                          tres_per_day: []
+                          tres_per_week: []
+                          tres_per_minute: []
+                          wall_clock: {set: false, infinite: false, number: 0}
+                        min:
+                          priority_threshold: {set: false, infinite: false, number: 0}
+                        usage: {cpu: 614400, submitted_jobs: 88, elapsed_cpu_seconds: 614400}
+                  - name: sysadmin
+                    default_account: root
+                    default_wckey: ""
+                    admin_level: administrator
+                    flags: [administrator]
+                    coordinators:
+                      - {name: sysadmin, direct: true}
+                    associations:
+                      - id: 11
+                        cluster: hpc01
+                        account: root
+                        user: sysadmin
+                        partition: ""
+                        parent_account: root
+                        default_qos: normal
+                        qos: [normal, high, debug, gpu]
+                        is_default: true
+                        shares_raw: 1
+                        priority: {set: false, infinite: false, number: 0}
+                        comment: System administrator
+                        flags: []
+                        max:
+                          jobs: {running: {set: false, infinite: false, number: 0}, submitted: {set: false, infinite: false, number: 0}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                          tres_per_job: []
+                          tres_per_hour: []
+                          tres_per_day: []
+                          tres_per_week: []
+                          tres_per_minute: []
+                          wall_clock: {set: false, infinite: false, number: 0}
+                        min:
+                          priority_threshold: {set: false, infinite: false, number: 0}
+                        usage: {cpu: 0, submitted_jobs: 2, elapsed_cpu_seconds: 0}
+
+  /slurmdb/v0.0.44/user/{user_name}:
+    get:
+      summary: Get a specific user
+      operationId: getUser
+      tags: [Users]
+      parameters:
+        - name: user_name
+          in: path
+          required: true
+          schema: {type: string}
+          example: alice
+      responses:
+        '200':
+          description: User details
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DbUsersResponse'}
+        '404': {description: User not found}
+
+  # ── TRES ──────────────────────────────────────────────────
+
+  /slurmdb/v0.0.44/tres/:
+    get:
+      summary: List all trackable resources
+      operationId: getTres
+      tags: [TRES]
+      responses:
+        '200':
+          description: List of TRES types
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DbTresResponse'}
+              example:
+                tres:
+                  - {id: 1, type: cpu,     name: ""}
+                  - {id: 2, type: mem,     name: ""}
+                  - {id: 3, type: node,    name: ""}
+                  - {id: 4, type: billing, name: ""}
+                  - {id: 5, type: gres,    name: gpu}
+                  - {id: 6, type: gres,    name: "gpu:a100"}
+                  - {id: 7, type: gres,    name: "gpu:h100"}
+                  - {id: 8, type: license, name: matlab}
+                  - {id: 9, type: license, name: gaussian}
+
+  # ── Associations ──────────────────────────────────────────
+
+  /slurmdb/v0.0.44/associations/:
+    get:
+      summary: List all associations
+      operationId: getAssociations
+      tags: [Associations]
+      parameters:
+        - name: cluster
+          in: query
+          schema: {type: string}
+          description: Filter by cluster
+        - name: account
+          in: query
+          schema: {type: string}
+          description: Filter by account
+        - name: user
+          in: query
+          schema: {type: string}
+          description: Filter by user (empty string for account-level associations)
+      responses:
+        '200':
+          description: List of associations
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DbAssociationsResponse'}
+              example:
+                associations:
+                  - id: 1
+                    cluster: hpc01
+                    account: root
+                    user: ""
+                    partition: ""
+                    parent_account: ""
+                    default_qos: normal
+                    qos: [normal, high, debug, gpu]
+                    is_default: true
+                    shares_raw: 1
+                    priority: {set: false, infinite: false, number: 0}
+                    comment: ""
+                    flags: []
+                    max:
+                      jobs: {running: {set: false, infinite: false, number: 0}, submitted: {set: false, infinite: false, number: 0}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                      tres_per_job: []
+                      tres_per_hour: []
+                      tres_per_day: []
+                      tres_per_week: []
+                      tres_per_minute: []
+                      wall_clock: {set: false, infinite: false, number: 0}
+                    min:
+                      priority_threshold: {set: false, infinite: false, number: 0}
+                    usage: {cpu: 0, submitted_jobs: 0, elapsed_cpu_seconds: 0}
+                  - id: 2
+                    cluster: hpc01
+                    account: physics
+                    user: ""
+                    partition: ""
+                    parent_account: root
+                    default_qos: normal
+                    qos: [normal, high]
+                    is_default: false
+                    shares_raw: 200
+                    priority: {set: false, infinite: false, number: 0}
+                    comment: Physics Department
+                    flags: []
+                    max:
+                      jobs: {running: {set: true, infinite: false, number: 500}, submitted: {set: true, infinite: false, number: 2000}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                      tres_per_job: []
+                      tres_per_hour: []
+                      tres_per_day: []
+                      tres_per_week: []
+                      tres_per_minute: []
+                      wall_clock: {set: true, infinite: false, number: 10080}
+                    min:
+                      priority_threshold: {set: false, infinite: false, number: 0}
+                    usage: {cpu: 1843200, submitted_jobs: 1240, elapsed_cpu_seconds: 1843200}
+                  - id: 3
+                    cluster: hpc01
+                    account: physics
+                    user: alice
+                    partition: ""
+                    parent_account: physics
+                    default_qos: normal
+                    qos: [normal, high]
+                    is_default: true
+                    shares_raw: 100
+                    priority: {set: false, infinite: false, number: 0}
+                    comment: ""
+                    flags: []
+                    max:
+                      jobs: {running: {set: true, infinite: false, number: 50}, submitted: {set: true, infinite: false, number: 200}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                      tres_per_job: []
+                      tres_per_hour: []
+                      tres_per_day: []
+                      tres_per_week: []
+                      tres_per_minute: []
+                      wall_clock: {set: true, infinite: false, number: 10080}
+                    min:
+                      priority_threshold: {set: false, infinite: false, number: 0}
+                    usage: {cpu: 921600, submitted_jobs: 620, elapsed_cpu_seconds: 921600}
+                  - id: 4
+                    cluster: hpc01
+                    account: biology
+                    user: ""
+                    partition: ""
+                    parent_account: root
+                    default_qos: normal
+                    qos: [normal, high]
+                    is_default: false
+                    shares_raw: 150
+                    priority: {set: false, infinite: false, number: 0}
+                    comment: Biology Department
+                    flags: []
+                    max:
+                      jobs: {running: {set: true, infinite: false, number: 300}, submitted: {set: true, infinite: false, number: 1000}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                      tres_per_job: []
+                      tres_per_hour: []
+                      tres_per_day: []
+                      tres_per_week: []
+                      tres_per_minute: []
+                      wall_clock: {set: true, infinite: false, number: 10080}
+                    min:
+                      priority_threshold: {set: false, infinite: false, number: 0}
+                    usage: {cpu: 2764800, submitted_jobs: 890, elapsed_cpu_seconds: 2764800}
+                  - id: 5
+                    cluster: hpc01
+                    account: biology
+                    user: bob
+                    partition: ""
+                    parent_account: biology
+                    default_qos: normal
+                    qos: [normal]
+                    is_default: true
+                    shares_raw: 50
+                    priority: {set: false, infinite: false, number: 0}
+                    comment: ""
+                    flags: []
+                    max:
+                      jobs: {running: {set: true, infinite: false, number: 20}, submitted: {set: true, infinite: false, number: 100}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                      tres_per_job: []
+                      tres_per_hour: []
+                      tres_per_day: []
+                      tres_per_week: []
+                      tres_per_minute: []
+                      wall_clock: {set: true, infinite: false, number: 2880}
+                    min:
+                      priority_threshold: {set: false, infinite: false, number: 0}
+                    usage: {cpu: 460800, submitted_jobs: 310, elapsed_cpu_seconds: 460800}
+                  - id: 6
+                    cluster: hpc01
+                    account: biology
+                    user: dave
+                    partition: ""
+                    parent_account: biology
+                    default_qos: normal
+                    qos: [normal, high]
+                    is_default: true
+                    shares_raw: 100
+                    priority: {set: false, infinite: false, number: 0}
+                    comment: ""
+                    flags: []
+                    max:
+                      jobs: {running: {set: false, infinite: false, number: 0}, submitted: {set: false, infinite: false, number: 0}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                      tres_per_job: []
+                      tres_per_hour: []
+                      tres_per_day: []
+                      tres_per_week: []
+                      tres_per_minute: []
+                      wall_clock: {set: false, infinite: false, number: 0}
+                    min:
+                      priority_threshold: {set: false, infinite: false, number: 0}
+                    usage: {cpu: 2304000, submitted_jobs: 580, elapsed_cpu_seconds: 2304000}
+                  - id: 7
+                    cluster: hpc01
+                    account: cs
+                    user: ""
+                    partition: ""
+                    parent_account: root
+                    default_qos: normal
+                    qos: [normal, debug]
+                    is_default: false
+                    shares_raw: 100
+                    priority: {set: false, infinite: false, number: 0}
+                    comment: Computer Science
+                    flags: []
+                    max:
+                      jobs: {running: {set: false, infinite: false, number: 0}, submitted: {set: false, infinite: false, number: 0}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                      tres_per_job: []
+                      tres_per_hour: []
+                      tres_per_day: []
+                      tres_per_week: []
+                      tres_per_minute: []
+                      wall_clock: {set: false, infinite: false, number: 0}
+                    min:
+                      priority_threshold: {set: false, infinite: false, number: 0}
+                    usage: {cpu: 307200, submitted_jobs: 215, elapsed_cpu_seconds: 307200}
+                  - id: 8
+                    cluster: hpc01
+                    account: cs
+                    user: carol
+                    partition: ""
+                    parent_account: cs
+                    default_qos: debug
+                    qos: [normal, debug]
+                    is_default: true
+                    shares_raw: 100
+                    priority: {set: false, infinite: false, number: 0}
+                    comment: ""
+                    flags: []
+                    max:
+                      jobs: {running: {set: true, infinite: false, number: 10}, submitted: {set: true, infinite: false, number: 50}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                      tres_per_job: []
+                      tres_per_hour: []
+                      tres_per_day: []
+                      tres_per_week: []
+                      tres_per_minute: []
+                      wall_clock: {set: true, infinite: false, number: 60}
+                    min:
+                      priority_threshold: {set: false, infinite: false, number: 0}
+                    usage: {cpu: 307200, submitted_jobs: 215, elapsed_cpu_seconds: 307200}
+                  - id: 9
+                    cluster: hpc01
+                    account: earth-sci
+                    user: ""
+                    partition: ""
+                    parent_account: root
+                    default_qos: normal
+                    qos: [normal]
+                    is_default: false
+                    shares_raw: 75
+                    priority: {set: false, infinite: false, number: 0}
+                    comment: Earth Sciences
+                    flags: []
+                    max:
+                      jobs: {running: {set: false, infinite: false, number: 0}, submitted: {set: false, infinite: false, number: 0}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                      tres_per_job: []
+                      tres_per_hour: []
+                      tres_per_day: []
+                      tres_per_week: []
+                      tres_per_minute: []
+                      wall_clock: {set: false, infinite: false, number: 0}
+                    min:
+                      priority_threshold: {set: false, infinite: false, number: 0}
+                    usage: {cpu: 614400, submitted_jobs: 88, elapsed_cpu_seconds: 614400}
+                  - id: 10
+                    cluster: hpc01
+                    account: earth-sci
+                    user: eve
+                    partition: ""
+                    parent_account: earth-sci
+                    default_qos: normal
+                    qos: [normal]
+                    is_default: true
+                    shares_raw: 75
+                    priority: {set: false, infinite: false, number: 0}
+                    comment: ""
+                    flags: []
+                    max:
+                      jobs: {running: {set: false, infinite: false, number: 0}, submitted: {set: false, infinite: false, number: 0}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                      tres_per_job: []
+                      tres_per_hour: []
+                      tres_per_day: []
+                      tres_per_week: []
+                      tres_per_minute: []
+                      wall_clock: {set: false, infinite: false, number: 0}
+                    min:
+                      priority_threshold: {set: false, infinite: false, number: 0}
+                    usage: {cpu: 614400, submitted_jobs: 88, elapsed_cpu_seconds: 614400}
+                  - id: 11
+                    cluster: hpc01
+                    account: root
+                    user: sysadmin
+                    partition: ""
+                    parent_account: root
+                    default_qos: normal
+                    qos: [normal, high, debug, gpu]
+                    is_default: true
+                    shares_raw: 1
+                    priority: {set: false, infinite: false, number: 0}
+                    comment: System administrator
+                    flags: []
+                    max:
+                      jobs: {running: {set: false, infinite: false, number: 0}, submitted: {set: false, infinite: false, number: 0}, per_wall_clock: {set: false, infinite: false, number: 0}}
+                      tres_per_job: []
+                      tres_per_hour: []
+                      tres_per_day: []
+                      tres_per_week: []
+                      tres_per_minute: []
+                      wall_clock: {set: false, infinite: false, number: 0}
+                    min:
+                      priority_threshold: {set: false, infinite: false, number: 0}
+                    usage: {cpu: 0, submitted_jobs: 2, elapsed_cpu_seconds: 0}
+
+  /slurmdb/v0.0.44/association/:
+    get:
+      summary: Get a specific association
+      operationId: getAssociation
+      tags: [Associations]
+      parameters:
+        - name: cluster
+          in: query
+          schema: {type: string}
+        - name: account
+          in: query
+          schema: {type: string}
+        - name: user
+          in: query
+          schema: {type: string}
+      responses:
+        '200':
+          description: Association details
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DbAssociationsResponse'}
+        '404': {description: Association not found}
